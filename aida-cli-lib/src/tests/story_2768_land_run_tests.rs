@@ -68,6 +68,8 @@ struct Fake {
     inherited: bool,
     /// Why this caller may not merge (review-gated ship).
     merge_refusal: Option<String>,
+    /// Read the verdict times from this project's ledger instead.
+    ledger: Option<std::path::PathBuf>,
 }
 
 impl Acts for Fake {
@@ -79,7 +81,13 @@ impl Acts for Fake {
         self.calls
             .push(format!("review {} {}", pr.id, merge_tree.unwrap_or("-")));
         anyhow::ensure!(!self.fail_launch, "the store pull was refused");
-        Ok(child(Kind::Review, pr.id, 0))
+        let mut reviewer = child(Kind::Review, pr.id, 0);
+        reviewer.head = pr.head.clone();
+        // Judged against a real ledger, a reviewer starts on the real clock.
+        if self.ledger.is_some() {
+            reviewer.started_at = Utc::now().to_rfc3339();
+        }
+        Ok(reviewer)
     }
     fn dispatch_rework(&mut self, pr: &Pr, spec: &str) -> Result<Child> {
         self.calls.push(format!("rework {} {spec}", pr.id));
@@ -114,9 +122,22 @@ impl Acts for Fake {
     fn verdict_times(
         &mut self,
         pr: u64,
-        _: &str,
+        head: &str,
     ) -> std::result::Result<Vec<DateTime<Utc>>, String> {
         self.calls.push(format!("verdict? {pr}"));
+        if let Some(root) = &self.ledger {
+            let change = crate::gate::ledger::ChangeKey::pr(pr);
+            let verdicts = crate::gate::ledger::project::change_verdicts_checked(root, change)?;
+            return Ok(verdicts
+                .iter()
+                .filter(|(_, record)| record["reviewed_sha"] == head)
+                .map(|(at, _)| {
+                    DateTime::parse_from_rfc3339(at)
+                        .unwrap()
+                        .with_timezone(&Utc)
+                })
+                .collect());
+        }
         self.verdict.clone().unwrap_or(Ok(Vec::new())).map(|ago| {
             ago.into_iter()
                 .map(|minutes| now() - chrono::Duration::minutes(minutes))
@@ -525,6 +546,7 @@ fn settling_drops_dead_children_and_keeps_what_a_refusing_lane_said() {
             },
         ],
         stops: Vec::new(),
+        ended: Vec::new(),
     };
     // The reviewer is alive; both lanes are dead, and the first one's log
     // ends with the seat refusal.
@@ -880,7 +902,8 @@ mod bug_3118 {
         fn new() -> Self {
             let tmp = repo();
             let root = tmp.path();
-            let env = crate::test_env::AmbientGuard::hermetic(root, None);
+            let contained = [("AIDA_CONTAINED", None)];
+            let env = crate::test_env::AmbientGuard::hermetic_and(root, None, &contained);
             let url = "https://github.com/example/fixture";
             git(root, &["remote", "add", "origin", url]);
             let base = git(root, &["rev-parse", "HEAD"]);
@@ -925,6 +948,21 @@ mod bug_3118 {
                     "sha": head, "human_at_tty": true, "receipt_id": receipt, "identity": identity
                 });
             }
+            self.append(record);
+        }
+
+        /// A record in the older form: the reviewer, if any, as `reviewer`.
+        fn older(&self, verdict: &str, reviewer: Option<&str>) {
+            let mut record = json!({
+                "verdict": verdict, "reviewed_sha": self.pr.head, "recorded_at": self.at,
+            });
+            if let Some(name) = reviewer {
+                record["reviewer"] = name.into();
+            }
+            self.append(record);
+        }
+
+        fn append(&self, record: serde_json::Value) {
             let body = ledger::EventBody::Verdict {
                 record: record.as_object().unwrap().clone(),
             };
@@ -1099,5 +1137,246 @@ mod bug_3118 {
         assert_eq!(row.state, State::NeedsReview, "{row:?}");
         assert!(row.reason.contains("review before merge"), "{row:?}");
         assert_eq!(acts.calls, ["review 7 tree7"]);
+    }
+
+    // trace:BUG-3118 | ai:claude — round 2: the order of `aida land run`'s
+    // pass: settle, judge the reviewers that ended, derive, act.
+    fn run_pass(f: &mut Fixture, book: &mut Book, acts: &mut Fake) -> Row {
+        acts.ledger = Some(f.live.root.clone());
+        let changes = std::slice::from_ref(&f.pr);
+        book.settle(changes, &|_| false, &|_| String::new());
+        judge_ended(changes, book, acts);
+        f.live.book = book.clone();
+        let row = crate::with_review_pr_subject(subject(), || derive(&f.pr, &f.live));
+        acted(changes, std::slice::from_ref(&row), book, acts);
+        row
+    }
+
+    fn reviews(acts: &Fake) -> usize {
+        acts.calls
+            .iter()
+            .filter(|c| c.starts_with("review "))
+            .count()
+    }
+
+    fn class(f: &Fixture) -> Option<stalls::Class> {
+        let fact = crate::with_review_pr_subject(subject(), || {
+            let row = derive(&f.pr, &f.live);
+            stalls::pr_fact(&f.pr, &row, &f.live)
+        });
+        let item = stalls::classify_pr(&fact, &stalls::Policy::default(), Utc::now());
+        item.map(|item| item.class)
+    }
+
+    /// The approval is refused for another reason: TASK-1 asks for changes.
+    fn refuse_for_task(f: &Fixture) {
+        let path = review_verdict::verdict_path(&f.live.root, "TASK-1");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let request = json!({"verdict": REQUEST, "reviewed_sha": f.pr.head, "recorded_by": "attested", "recorded_at": NOW});
+        std::fs::write(path, request.to_string()).unwrap();
+    }
+
+    const ENDED: &str = "2 reviewers of this head ended without a verdict";
+
+    #[test]
+    fn r2_a_older_form() {
+        let mut f = Fixture::new();
+        f.older(REQUEST, Some("one"));
+        f.at = "2026-11-13T12:00:10+00:00";
+        f.older(REQUEST, Some("one"));
+        f.check(1, true);
+        assert_eq!(class(&f), Some(stalls::Class::StuckRework));
+        drop(f);
+        // Two reviewers in the older form are two reviewers.
+        let f = Fixture::new();
+        f.older(REQUEST, Some("one"));
+        f.older(APPROVAL, Some("two"));
+        f.check(1, true);
+        drop(f);
+        // An unnamed approval takes away no request, named or unnamed.
+        for named in [Some("one"), None] {
+            let f = Fixture::new();
+            f.older(REQUEST, named);
+            f.older(REQUEST, None);
+            f.older(APPROVAL, None);
+            f.check(1, true);
+        }
+    }
+
+    #[test]
+    fn r2_b_finished_delivery() {
+        let mut f = Fixture::new();
+        let root = f.live.root.clone();
+        git(&root, &["checkout", "main"]);
+        let policy = "[review]\nblocking_tiers = [\"p1\"]\n";
+        std::fs::create_dir_all(root.join(".aida")).unwrap();
+        let trusted = |text: &str| {
+            std::fs::write(root.join(".aida/config.toml"), text).unwrap();
+            git(&root, &["add", "-f", ".aida/config.toml"]);
+            git(&root, &["commit", "-qm", "review policy"]);
+            git(&root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        };
+        trusted(policy);
+        f.at = "2026-11-13T12:00:10+00:00";
+        // One blocking and one deferred finding: the writer of a mixed
+        // review appends a waiting copy, then the final record.
+        let mixed = json!({
+            "verdict": REQUEST, "reviewed_sha": f.pr.head, "recorded_by": "attested",
+            "recorded_at": f.at, "findings": ["blocking", "deferred"],
+            "finding_dispositions": [null, {"severity": "minor", "disposition": "deferred", "rationale": "later"}],
+        });
+        let collect = || {
+            let record = mixed.as_object().unwrap();
+            ledger::record_collected_verdict(&root, ledger::ChangeKey::pr(7), record, &[])
+        };
+        // No store takes the deferred finding: the waiting copy stays alone.
+        assert!(collect().is_err());
+        f.check(1, true);
+        let store = root.join(".aida-store");
+        std::fs::create_dir(&store).unwrap();
+        git(&store, &["init", "-qb", "aida-store"]);
+        crate::test_git::commit_fixture(&store);
+        crate::test_env::enroll_synthetic_home(&store).unwrap();
+        trusted(&format!(
+            "[deployment]\nmode = \"distributed\"\nstore_path = \".aida-store\"\n{policy}"
+        ));
+        collect().unwrap();
+        f.check(1, true);
+        refuse_for_task(&f);
+        f.record(APPROVAL, "attested", false);
+        f.check(1, false);
+        let (mut book, mut acts) = (Book::default(), Fake::default());
+        let row = run_pass(&mut f, &mut book, &mut acts);
+        assert_eq!(row.state, State::Blocked, "{row:?}");
+        assert!(row.reason.contains("TASK-1"), "{row:?}");
+        assert_ne!(class(&f), Some(stalls::Class::StuckRework));
+    }
+
+    #[test]
+    fn r2_c_ended_without_verdict() {
+        let mut f = Fixture::new();
+        let (mut book, mut acts) = (Book::default(), Fake::default());
+        for _ in 0..2 {
+            let row = run_pass(&mut f, &mut book, &mut acts);
+            assert_eq!(row.state, State::NeedsReview, "{row:?}");
+        }
+        assert_eq!(reviews(&acts), 2);
+        for _ in 0..3 {
+            let row = run_pass(&mut f, &mut book, &mut acts);
+            assert_eq!(
+                (row.state, row.action),
+                (State::Blocked, Action::AdvisorRuling)
+            );
+            assert_eq!(row.reason, ENDED);
+        }
+        assert_eq!(reviews(&acts), 2, "{:?}", acts.calls);
+        // A new head starts at zero.
+        f.move_head(commit(&f.live.root, "second"));
+        let row = run_pass(&mut f, &mut book, &mut acts);
+        assert_eq!(row.state, State::NeedsReview, "{row:?}");
+        assert_eq!((reviews(&acts), book.timeouts(&f.pr)), (3, 0));
+    }
+
+    #[test]
+    fn r2_d_admission_until_one_verdict() {
+        for verdict in [false, true] {
+            let mut f = Fixture::new();
+            f.record(APPROVAL, "attested", false);
+            refuse_for_task(&f);
+            let (mut book, mut acts) = (Book::default(), Fake::default());
+            let row = run_pass(&mut f, &mut book, &mut acts);
+            assert!(row.reason.ends_with(NEXT), "{row:?}");
+            let head = Some(f.pr.head.as_str());
+            let root = &f.live.root;
+            let admitted = review_marker::admit_rereview(root, 7, head, "new scope", "advisor");
+            assert!(admitted.unwrap().is_some());
+            assert_eq!(
+                run_pass(&mut f, &mut book, &mut acts).state,
+                State::NeedsReview
+            );
+            if verdict {
+                // The verdict uses the admission up; the end is not counted.
+                f.record(APPROVAL, "attested", false);
+                for _ in 0..2 {
+                    let row = run_pass(&mut f, &mut book, &mut acts);
+                    assert!(row.reason.ends_with(NEXT), "{row:?}");
+                }
+                assert_eq!((reviews(&acts), book.timeouts(&f.pr)), (1, 0));
+            } else {
+                // An end without a verdict leaves it standing: one more start.
+                let row = run_pass(&mut f, &mut book, &mut acts);
+                assert_eq!(row.state, State::NeedsReview, "{row:?}");
+                let row = run_pass(&mut f, &mut book, &mut acts);
+                assert_eq!((row.state, row.reason.as_str()), (State::Blocked, ENDED));
+                assert_eq!(reviews(&acts), 2);
+            }
+        }
+    }
+
+    #[test]
+    fn r2_e_ends_that_do_not_count() {
+        let f = Fixture::new();
+        let changes = std::slice::from_ref(&f.pr);
+        let reviewer = |minutes| Child {
+            head: f.pr.head.clone(),
+            ..child(Kind::Review, 7, minutes)
+        };
+        let ended = |minutes| Book {
+            ended: vec![reviewer(minutes)],
+            ..Book::default()
+        };
+        let fake = || Fake {
+            ledger: Some(f.live.root.clone()),
+            ..Fake::default()
+        };
+        // An earlier run started it.
+        let (mut book, mut acts) = (ended(5), fake());
+        acts.inherited = true;
+        judge_ended(changes, &mut book, &mut acts);
+        assert_eq!(book.timeouts(&f.pr), 0);
+        // `supervise` stopped and counted it: the end is not counted again.
+        let mut book = Book {
+            children: vec![reviewer(46)],
+            ..Book::default()
+        };
+        let mut acts = fake();
+        let limits = Limits::default();
+        supervise(changes, &mut book, &limits, now(), &mut acts, false);
+        book.settle(changes, &|_| false, &|_| String::new());
+        judge_ended(changes, &mut book, &mut acts);
+        assert_eq!(book.timeouts(&f.pr), 1);
+        // The page settles the record twice and counts nothing on disk.
+        let dir = tempfile::tempdir().unwrap();
+        let book = Book {
+            children: vec![reviewer(5)],
+            ..Book::default()
+        };
+        book.write(dir.path()).unwrap();
+        let on_disk = std::fs::read(dir.path().join(BOOK)).unwrap();
+        for _ in 0..2 {
+            let mut page = Book::read(dir.path()).unwrap();
+            page.settle(changes, &|_| false, &|_| String::new());
+            assert_eq!(page.timeouts(&f.pr), 0);
+        }
+        assert_eq!(std::fs::read(dir.path().join(BOOK)).unwrap(), on_disk);
+        // A verdict from before its start is not its own; one since is.
+        f.record(REQUEST, "one", false);
+        let (mut book, mut acts) = (ended(5), fake());
+        book.ended[0].started_at = (Utc::now() + chrono::Duration::minutes(5)).to_rfc3339();
+        judge_ended(changes, &mut book, &mut acts);
+        assert_eq!(book.timeouts(&f.pr), 1);
+        let mut book = ended(5);
+        judge_ended(changes, &mut book, &mut acts);
+        assert_eq!(book.timeouts(&f.pr), 0);
+        // The verdicts can not be read: not counted, one note.
+        let file = ledger::store::ledger_file(&f.live.root, ledger::ChangeKey::pr(7));
+        std::fs::write(&file, "torn").unwrap();
+        let mut book = ended(5);
+        let notes = judge_ended(changes, &mut book, &mut acts);
+        assert_eq!(book.timeouts(&f.pr), 0);
+        assert!(
+            notes.len() == 1 && notes[0].contains("could not be read"),
+            "{notes:?}"
+        );
     }
 }

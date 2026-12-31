@@ -264,7 +264,7 @@ pub(crate) trait Evidence {
     fn max_rework_rounds(&self) -> std::result::Result<usize, String>;
     /// A live lane working the change's branch, described.
     fn lane(&self, pr: &Pr) -> std::result::Result<Option<String>, String>;
-    /// How many reviewers of this head were stopped for running too long.
+    /// How many reviewers of this head ended without a verdict.
     fn review_timeouts(&self, _pr: &Pr) -> u32 {
         0
     }
@@ -663,7 +663,9 @@ pub(crate) fn derive(pr: &Pr, evidence: &dyn Evidence) -> Row {
             State::Blocked,
             Action::AdvisorRuling,
             None,
-            format!("{timeouts} reviewers of this head were stopped for running too long"),
+            // Stopped for running too long or ended by itself: either way
+            // without a verdict. trace:BUG-3118 | ai:claude
+            format!("{timeouts} reviewers of this head ended without a verdict"),
         );
     }
     if evidence.refuses_review(pr) {
@@ -1403,18 +1405,19 @@ impl Evidence for Live {
                 .clone();
             let mut value = serde_json::Value::Object(record);
             let barrier = rv::delivery_pending(&value);
-            if barrier || kind.approves() {
-                // The writer changes only the barrier and verdict on delivery.
-                let mut delivery = value.as_object().unwrap().clone();
-                delivery.remove("sweep_pending");
-                delivery.remove("verdict");
-                let identity = serde_json::Value::Object(delivery).to_string();
-                if barrier {
-                    pending.insert(identity, (content, value));
-                    continue;
-                }
-                pending.remove(&identity);
+            // The writer changes only the barrier and verdict on delivery,
+            // and any final verdict finishes it. trace:BUG-3118 | ai:claude
+            let mut delivery = value.as_object().unwrap().clone();
+            delivery.remove("sweep_pending");
+            delivery.remove("verdict");
+            let identity = serde_json::Value::Object(delivery).to_string();
+            if barrier {
+                pending.insert(identity, (content, value));
+                continue;
             }
+            pending.remove(&identity);
+            // The reader's own attribution, older spellings included.
+            let name = rv::parse_recorded_verdict(&value.to_string()).and_then(|v| v.recorded_by);
             if kind.requires_changes() {
                 contents.insert(content.clone());
             }
@@ -1428,7 +1431,15 @@ impl Evidence for Live {
                     bodies.push(value.to_string());
                     value.as_object_mut().unwrap().remove("rounds");
                 }
-                reviews.entry(key.1).or_default().push(value);
+                // A record that names nobody stands on its own: no unnamed
+                // act may displace another. trace:BUG-3118 | ai:claude
+                match name {
+                    Some(name) => {
+                        value["recorded_by"] = name.clone().into();
+                        reviews.entry(name).or_default().push(value);
+                    }
+                    None => bodies.push(value.to_string()),
+                }
             }
         }
         for (content, mut record) in pending.into_values() {
@@ -1908,6 +1919,17 @@ pub(crate) fn live_pass_with<T>(
     start: &Path,
     read: impl FnOnce(&[Pr], &dyn Evidence) -> (Vec<Row>, T),
 ) -> Result<(Pass, T)> {
+    live_pass_judged(start, &mut |_, _, _| Vec::new(), read)
+}
+
+/// [`live_pass_with`] for `aida land run`: `judge` sees the settled record,
+/// the changes and whether the forge is GitLab before any row is derived.
+// trace:BUG-3118 | ai:claude
+pub(crate) fn live_pass_judged<T>(
+    start: &Path,
+    judge: &mut dyn FnMut(&mut run::Book, &[Pr], bool) -> Vec<String>,
+    read: impl FnOnce(&[Pr], &dyn Evidence) -> (Vec<Row>, T),
+) -> Result<(Pass, T)> {
     // Every change's approval reads verdicts under several keys, and each
     // read used to rediscover the whole gate ledger: minutes for twenty open
     // changes. One discovery is shared for the pass; it is re-validated
@@ -1942,7 +1964,8 @@ pub(crate) fn live_pass_with<T>(
         &crate::coordination::hostname(),
     );
     let mut book = run::Book::read(&root)?;
-    let notes = book.settle(&changes, &run::alive, &run::log_tail);
+    let mut notes = book.settle(&changes, &run::alive, &run::log_tail);
+    notes.extend(judge(&mut book, &changes, gitlab));
     let live = Live {
         max_rework_rounds: crate::review_watch::resolve_max_rounds(&root)
             .map_err(|error| format!("{error:#}")),

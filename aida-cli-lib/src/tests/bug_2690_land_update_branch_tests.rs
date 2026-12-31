@@ -61,6 +61,7 @@ impl Fixture {
             vendor: None,
             gitlab: false,
             handles: Vec::new(),
+            started: Vec::new(),
             other_run: false,
             hygiene: None,
             salvaged: std::collections::BTreeSet::new(),
