@@ -215,7 +215,7 @@ The agent-collaboration tooling landscape moves fast. A one-shot competitive ana
 
 **The discipline:**
 
-1. **Each analysis session writes a dated snapshot** (\`docs/competitive-analysis/YYYY-MM-DD-market-snapshot.md\`). Don't overwrite previous; retain as historical record.
+1. **Each analysis session writes a dated snapshot** (`YYYY-MM-DD-market-snapshot.md` in `docs/competitive-analysis/`). Don't overwrite previous; retain as historical record.
 2. **Maintain category summaries** (\`category-summaries/swarm-orchestrators.md\`, etc.) that update incrementally as observations accumulate.
 3. **Refresh quarterly** OR on signals: new heavyweight reaches 10k stars, a cross-platform standardization emerges.
 4. **Signals-to-watch list** (\`signals-to-watch.md\`) names specific projects + triggers; updated as the landscape evolves.
