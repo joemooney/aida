@@ -1596,11 +1596,17 @@ pub(crate) fn run_auto_complete(
     };
     let added = admission.added.clone();
     let undo_add = || -> Result<()> {
-        if let Some(row) = &added {
+        if let Some((before, row)) = &added {
             let _hold = aida_core::db::hold_store_write(storage.path())?;
             let user = &row.user_id;
             if storage.queue_list(user, true)?.contains(row) {
-                storage.queue_remove_for_role(user, &row.requirement_id, Some("implementer"))?;
+                match before {
+                    Some(before) => storage.queue_add(before.clone())?,
+                    None => {
+                        let role = Some("implementer");
+                        storage.queue_remove_for_role(user, &row.requirement_id, role)?;
+                    }
+                }
                 // trace:STORY-4658 | ai:codex
                 drop(_hold);
                 crate::phase_gates::publish_queue_change(storage);

@@ -86,7 +86,8 @@ pub(crate) fn scope_has_in_flight_work(
 // trace:BUG-2600 | ai:codex
 #[derive(Debug)]
 pub(crate) struct Phase1Admission {
-    pub(crate) added: Option<aida_core::QueueEntry>,
+    /// The queue row before the implicit add, if there was one, and after it.
+    pub(crate) added: Option<(Option<aida_core::QueueEntry>, aida_core::QueueEntry)>,
     project_root: std::path::PathBuf,
     spec: String,
 }
@@ -145,15 +146,13 @@ pub(crate) fn ensure_queued_for_implementer(
         let rows = storage.queue_list(&owner, true)?;
         Ok(rows.into_iter().find(|e| e.requirement_id == req.id))
     };
-    if row()?.is_none() {
-        let command = queue_cmd::QueueArgs::try_parse_from(auto_complete_queue_add_args(spec))?;
-        queue_cmd::handle_queue_command(&command.inner, storage, storage.path())?;
-        admission.added = row()?;
-    }
+    // The command also replaces a row another person routed, with its scope.
+    let before = row()?;
+    let command = queue_cmd::QueueArgs::try_parse_from(auto_complete_queue_add_args(spec))?;
+    queue_cmd::handle_queue_command(&command.inner, storage, storage.path())?;
+    admission.added = row()?.map(|added| (before, added));
     drop(_hold);
-    if admission.added.is_some() {
-        publish_queue_change(storage);
-    }
+    publish_queue_change(storage);
     Ok(admission)
 }
 

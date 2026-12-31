@@ -121,7 +121,7 @@ fn lease_for(main: &Path, scope: &str) -> crate::SessionLease {
 
 /// Rewrite `lease`'s owner as `pid`, the way a headless launch records its
 /// vendor child.
-fn set_owner(main: &Path, lease: &crate::SessionLease, pid: u32) {
+pub(super) fn set_owner(main: &Path, lease: &crate::SessionLease, pid: u32) {
     let mut lease = lease.clone();
     lease.active_pid = Some(pid);
     lease.active_pid_start_time = crate::process_probe::process_start_identity(pid);

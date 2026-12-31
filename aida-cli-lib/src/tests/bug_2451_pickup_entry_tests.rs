@@ -3033,7 +3033,10 @@ mod story_4658 {
         let mode = lines.next().unwrap();
         let storage = crate::Storage::new(".aida-store");
         if mode == "replace" {
-            let mut row = storage.queue_list(OWNER, true).unwrap().remove(0);
+            let store = storage.load().unwrap();
+            let id = store.get_requirement_by_spec_id("BUG-2451").unwrap().id;
+            let rows = storage.queue_list(OWNER, true).unwrap();
+            let mut row = rows.into_iter().find(|r| r.requirement_id == id).unwrap();
             row.position += 500;
             row.note = Some("moved".into());
             storage.queue_add(row.clone()).unwrap();
@@ -3089,9 +3092,8 @@ mod story_4658 {
             .get_requirement_by_spec_id("BUG-2451")
             .unwrap()
             .id;
-        if existing {
-            p.admit("BUG-2451", false).unwrap();
-        }
+        let old = existing.then(|| p.routed());
+        let order = p.rows();
         let remote = p.fx.root.join("remote");
         let flags = ["-c", "maintenance.auto=false", "-c", "gc.auto=0"];
         let git = |dir: &Path, args: &[&str]| git_ok(dir, &[&flags[..], args].concat());
@@ -3118,13 +3120,19 @@ mod story_4658 {
             enabled || existing,
             "{seen}"
         );
-        assert_eq!(p.rows().iter().any(|r| r.requirement_id == id), existing);
-        assert_eq!(remote_row(&remote).contains(&id.to_string()), existing);
+        // The agent saw the row the queue command wrote, without the old scope.
+        assert_eq!(seen.contains("for_scope"), existing && !enabled, "{seen}");
+        assert_eq!(p.rows(), order);
+        assert_eq!(p.rows().into_iter().find(|r| r.requirement_id == id), old);
+        let remote = remote_row(&remote);
+        let there: Vec<aida_core::QueueEntry> = if remote.is_empty() {
+            Vec::new()
+        } else {
+            serde_yaml::from_str(&remote).unwrap()
+        };
+        assert_eq!(there, order);
         let pushes = fs::read_to_string(log).unwrap_or_default();
-        assert_eq!(
-            pushes.lines().count(),
-            if enabled && !existing { 2 } else { 0 }
-        );
+        assert_eq!(pushes.lines().count(), if enabled { 2 } else { 0 });
     }
 
     #[test]
@@ -3142,12 +3150,67 @@ mod story_4658 {
             return;
         }
         publication("publish", true, true);
+        publication("publish", false, true);
+    }
+
+    /// Without a pause the start takes the row another person routed for
+    /// itself, as the queue command always did, and not its foreign scope.
+    // trace:STORY-4658 | ai:claude
+    #[test]
+    fn story_4658_foreign_scope() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use super::super::orphan_reentry_tests as orphan;
+        let (p, _exe) = Project::child("agent", true);
+        let lease = orphan::orphaned_worktree(&p.fx.main, "BUG-2452");
+        orphan::set_owner(&p.fx.main, &lease, std::process::id());
+        let old = p.routed();
+        let result = p.drain("BUG-2451", true);
+        assert!(p.fx.main.join("ran").exists(), "{result:?}");
+        let row = |r: &aida_core::QueueEntry| r.requirement_id == old.requirement_id;
+        assert_eq!(p.rows().into_iter().find(row).unwrap().for_scope, None);
+        assert!(crate::list_leases(&p.fx.main)
+            .iter()
+            .any(|l| l.id == lease.id));
+    }
+
+    /// The person's own row is enough: no command runs and nothing is pushed.
+    // trace:STORY-4658 | ai:claude
+    #[test]
+    fn story_4658_own_row() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (p, _exe) = Project::child("agent", false);
+        let old = p.routed();
+        let mut own = old.clone();
+        own.user_id = HERMETIC_TEST_USER.into();
+        p.storage.queue_add(own).unwrap();
+        p.admit("BUG-2451", false).unwrap();
+        assert!(p.rows().contains(&old));
     }
 
     const OWNER: &str = "role:implementer";
     impl Project {
         fn rows(&self) -> Vec<aida_core::QueueEntry> {
             self.storage.queue_list(OWNER, true).unwrap()
+        }
+        /// BUG-2451 as another person routed it: a scope, a note, a place.
+        fn routed(&self) -> aida_core::QueueEntry {
+            self.admit("BUG-2451", false).unwrap();
+            let mut row = self.rows().remove(0);
+            let mut other = row.clone();
+            let store = self.storage.load().unwrap();
+            other.requirement_id = store.get_requirement_by_spec_id("BUG-2452").unwrap().id;
+            other.position = 9000;
+            self.storage.queue_add(other).unwrap();
+            row.position = 500;
+            row.added_by = "sam".into();
+            row.note = Some("first".into());
+            row.for_scope = Some("BUG-2452".into());
+            self.storage.queue_add(row.clone()).unwrap();
+            row
         }
         fn child(mode: &str, plan: bool) -> (Self, crate::kernel::test_aida_exe::Guard) {
             let mut p = Project::new(None);
@@ -3206,6 +3269,9 @@ exec '{}' story_4658_sender --nocapture
         }
 
         let (p, _exe) = Project::child(mode, false);
+        if mode == "replace" {
+            p.routed();
+        }
         let result = p.drain("BUG-2451", true);
         assert_eq!(result.exit_code, 0, "{result:?}");
         assert!(result.pause_reason().is_some());
@@ -3216,9 +3282,9 @@ exec '{}' story_4658_sender --nocapture
             assert!(rows.is_empty());
             assert_eq!(req.status, aida_core::RequirementStatus::Approved);
         } else {
-            assert_eq!(rows.len(), 1);
+            let row = rows.iter().find(|r| r.requirement_id == req.id).unwrap();
             assert_eq!(
-                serde_json::to_vec(&rows[0]).unwrap(),
+                serde_json::to_vec(row).unwrap(),
                 fs::read(p.fx.main.join(".aida/replacement")).unwrap()
             );
             assert_eq!(req.status, aida_core::RequirementStatus::InProgress);
