@@ -3,7 +3,7 @@ spec_id: BUG-3168
 agreed_id: BUG-3168
 title: aida awaiting takes one to two minutes in a project with a long history
 description: |
-  ORIGIN (agent, 2026-12-31 13:41): measured by the product seat on 2026-12-31; asked for by the advisor seat.
+  ORIGIN (agent, 2026-12-31 13:37): measured by the product seat on 2026-12-31; asked for by the advisor seat.
 
   ## What happens
   In a project with a long history `aida awaiting` takes 47 to 121 seconds. It is the command that says what waits for a person or a seat, so it is asked often and at the start of work.
@@ -30,8 +30,62 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T20:37:54.481506111Z
-modified_at: 2026-12-31T20:37:54.481506111Z
+modified_at: 2026-12-31T20:38:33.575030526Z
 req_type: Bug
+history:
+- id: 01a2cdd3-6767-7200-a2a8-60343d7e26ef
+  author: joe
+  timestamp: 2026-12-31T20:38:33.575029774Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-31 13:41): measured by the product seat on 2026-12-31; asked for by the advisor seat.
+
+      ## What happens
+      In a project with a long history `aida awaiting` takes 47 to 121 seconds. It is the command that says what waits for a person or a seat, so it is asked often and at the start of work.
+
+      ## Measured
+      One run, main of 2026-12-31, a project with 6,941 request ledgers and about 32,000 spec files; opened files counted with strace:
+      - 20,750 opens of request ledgers: every ledger is opened about three times;
+      - about 32,000 opens of spec files in the store;
+      - about 58,000 opens below /proc.
+      Removing 27 worktrees did not make it faster (96 seconds afterwards), so worktrees are not the main cause.
+
+      ## Before a brief
+      Measure again when BUG-3147 is on main: it reads the ledgers once for all holds and may take a part of this already.
+
+      ## Acceptance
+      - [ ] One run opens each request ledger at most once and each spec file at most once, counted by a test.
+      - [ ] Processes are read once for the whole run, not once for each lease, seat or worktree, counted by a test.
+      - [ ] On the project above a run takes at most 10 seconds with a warm disk cache; the measurement before and after stands in the pull request, with the numbers of opens.
+      - [ ] The answer is the same as before: the JSON of old and new is compared on a made-up project that has every kind of item.
+      - [ ] A ledger that is damaged or can not be read is reported as today.
+      - [ ] Nothing is remembered from one run to the next.
+    new_value: |
+      ORIGIN (agent, 2026-12-31 13:37): measured by the product seat on 2026-12-31; asked for by the advisor seat.
+
+      ## What happens
+      In a project with a long history `aida awaiting` takes 47 to 121 seconds. It is the command that says what waits for a person or a seat, so it is asked often and at the start of work.
+
+      ## Measured
+      One run, main of 2026-12-31, a project with 6,941 request ledgers and about 32,000 spec files; opened files counted with strace:
+      - 20,750 opens of request ledgers: every ledger is opened about three times;
+      - about 32,000 opens of spec files in the store;
+      - about 58,000 opens below /proc.
+      Removing 27 worktrees did not make it faster (96 seconds afterwards), so worktrees are not the main cause.
+
+      ## Before a brief
+      Measure again when BUG-3147 is on main: it reads the ledgers once for all holds and may take a part of this already.
+
+      ## Acceptance
+      - [ ] One run opens each request ledger at most once and each spec file at most once, counted by a test.
+      - [ ] Processes are read once for the whole run, not once for each lease, seat or worktree, counted by a test.
+      - [ ] On the project above a run takes at most 10 seconds with a warm disk cache; the measurement before and after stands in the pull request, with the numbers of opens.
+      - [ ] The answer is the same as before: the JSON of old and new is compared on a made-up project that has every kind of item.
+      - [ ] A ledger that is damaged or can not be read is reported as today.
+      - [ ] Nothing is remembered from one run to the next.
 filed_at:
   code_sha: 57ab1b8e8207c80d59568a3965f7d6420e993484
   branch: main
