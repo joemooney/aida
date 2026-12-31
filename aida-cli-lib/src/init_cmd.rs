@@ -1651,10 +1651,15 @@ fn commit_init_scaffolding(
     footprint: crate::cli::InitFootprint,
     commit_requested: bool,
     created_readme: bool,
+    guides_replaced: bool,
 ) -> Result<bool> {
     use aida_core::git_ops;
 
-    let paths = init_scaffold_commit_paths(root, footprint, created_readme);
+    // trace:BUG-3124 | ai:codex
+    let mut paths = init_scaffold_commit_paths(root, footprint, created_readme);
+    if guides_replaced {
+        paths.retain(|p| p != ".aida/discipline");
+    }
     if paths.is_empty() {
         return Ok(false);
     }
@@ -1758,7 +1763,14 @@ fn commit_init_scaffolding(
         eprintln!("  {} not committed: {why}.", "Warning:".yellow().bold());
         return Ok(false);
     }
-    match git_ops::commit(root, "chore: scaffold AIDA") {
+    let message = "chore: scaffold AIDA";
+    let committed = if guides_replaced {
+        // Leave even previously staged guides in the index for review.
+        git_ops::commit_paths(root, message, &path_refs).map(|()| true)
+    } else {
+        git_ops::commit(root, message)
+    };
+    match committed {
         Ok(true) => {
             // Lets the end-of-init config refresh follow with its own commit
             // instead of leaving the file dirty. trace:BUG-1938 | ai:claude
@@ -1957,7 +1969,8 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint, commit_requested, false).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, false, false)
+                .unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -2003,7 +2016,8 @@ fn complete_init_scaffolding(
             }
             false
         } else {
-            commit_init_scaffolding(root, footprint, commit_requested, false).unwrap_or(false)
+            commit_init_scaffolding(root, footprint, commit_requested, false, false)
+                .unwrap_or(false)
         };
         if scaffolding_committed {
             use aida_core::git_ops;
@@ -2393,15 +2407,13 @@ fn complete_init_scaffolding(
     // on disk either way.
     // trace:BUG-19 | ai:claude
     if verbose {
-        if discipline_report.written > 0 {
+        // Replaced guides were named one by one. trace:BUG-3124 | ai:claude
+        let installed = discipline_report.written - discipline_report.replaced;
+        if installed > 0 {
             println!(
                 "  {} discipline guide{} scaffolded to {}",
-                discipline_report.written.to_string().green(),
-                if discipline_report.written == 1 {
-                    ""
-                } else {
-                    "s"
-                },
+                installed.to_string().green(),
+                if installed == 1 { "" } else { "s" },
                 ".aida/discipline/".dimmed(),
             );
         }
@@ -2602,7 +2614,14 @@ fn complete_init_scaffolding(
         }
         false
     } else {
-        commit_init_scaffolding(root, footprint, commit_requested, created_readme).unwrap_or(false)
+        commit_init_scaffolding(
+            root,
+            footprint,
+            commit_requested,
+            created_readme,
+            discipline_report.replaced > 0,
+        )
+        .unwrap_or(false)
     };
 
     // BUG-789: having just made a commit on the code branch, say plainly
@@ -5661,6 +5680,13 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // Ordinary re-init can commit an explicitly accepted policy. Clone bootstrap
     // still follows its scaffold commit decision. trace:BUG-2752 | ai:codex
     let mut initialized = false;
+    // Centralized and sibling re-init also return before full setup. trace:BUG-3124 | ai:codex
+    let existing = !*force
+        && if *centralized {
+            init_root.join("requirements.db").exists()
+        } else {
+            (*sibling || store_path.is_some()) && sibling_init_marker_exists(&init_root)
+        };
     let resolved_agent = init_selection.map(|selection| selection.names().join(","));
     let agent = resolved_agent.as_deref().or(agent.as_deref());
     // Default: distributed (git-canonical) mode per EPIC-1-001.
@@ -5711,6 +5737,15 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
             node_name.as_deref(),
             Some(init_footprint),
         )?;
+    }
+    // Ordinary re-init bypasses complete_init_scaffolding. trace:BUG-3124 | ai:codex
+    let reinit = initialized || existing;
+    if reinit
+        && !*refresh
+        && init_footprint == cli::InitFootprint::Full
+        && !scaffold_refresh::is_memory_lane(&init_root)
+    {
+        let _ = ensure_discipline_pack_scaffold(&init_root, false);
     }
     // Settle an explicit native opt-in while the scaffold commit is still
     // clean, before unrelated setup prompts can edit the same config.
@@ -5844,7 +5879,8 @@ fn run_init(matches: &clap::ArgMatches, ctx: &crate::cmdkit::DispatchCtx) -> any
     // machine-global Codex custom prompts) onto this binary's templates,
     // so a template fix reaches a non-Claude agent without --force.
     if *refresh && init_footprint == cli::InitFootprint::Full {
-        let packs = scaffold_refresh::refresh_agent_packs(&statusline_project_root(), None)?;
+        let packs =
+            scaffold_refresh::refresh_agent_packs(&statusline_project_root(), None, reinit)?;
         scaffold_refresh::print_refresh_summary(&packs);
         // BUG-014: the contained egress allowlist and reviewer allow entries
         // reach an existing project on refresh, not only on scaffold upgrade.

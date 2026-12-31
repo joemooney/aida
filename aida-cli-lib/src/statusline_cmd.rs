@@ -19,21 +19,45 @@ pub(crate) use statusline_cmd_args::*;
 
 use crate::{
     active_lease_for_cwd, apply_color_mode, base_behind_indicator, cache_freshness_threshold_secs,
-    classify_cache_freshness, cli, commits_behind_origin_main, find_main_worktree_root, load_role,
-    load_session_activity, local_lags_origin, main_worktree_root_from, maybe_spawn_bg_fetch,
-    orchestrator, presence, read_draft_backlog_depth, read_last_fetch_age_secs, read_queue_depth,
-    read_urgent_unread_count, resolve_effective_role, rev_parse_origin_aida_store,
-    role_segment_text, session, slugify, statusline_agy_adapter, statusline_base_freshness_config,
-    statusline_claude_adapter, statusline_contract, statusline_project_root,
-    statusline_role_mismatch_enabled, truncate, CacheFreshness, OrchestratorBadge, RoleActivity,
-    SessionLease, SCOPE_LABEL_MAX, SESS_LABEL_MAX,
+    classify_cache_freshness, cli, commits_behind_origin_main, load_role, load_session_activity,
+    local_lags_origin, maybe_spawn_bg_fetch, orchestrator, presence, read_draft_backlog_depth,
+    read_last_fetch_age_secs, read_queue_depth, resolve_effective_role,
+    rev_parse_origin_aida_store, role_segment_text, session, slugify, statusline_agy_adapter,
+    statusline_base_freshness_config, statusline_claude_adapter, statusline_contract,
+    statusline_project_root, statusline_role_mismatch_enabled, truncate, CacheFreshness,
+    OrchestratorBadge, RoleActivity, SessionLease, SCOPE_LABEL_MAX, SESS_LABEL_MAX,
 };
+
+// A folder `.git` makes the checkout its own main checkout, list or no list.
+// trace:BUG-3108 | ai:claude
+fn own_main(start: &std::path::Path) -> Option<std::path::PathBuf> {
+    let found = start.join(".git").symlink_metadata();
+    found.is_ok_and(|m| m.is_dir()).then(|| start.into())
+}
+
+// trace:BUG-3108 | ai:codex
+fn observe_checkout(
+    start: &std::path::Path,
+) -> (
+    Option<std::path::PathBuf>,
+    Option<aida_core::mailbox_logical::WorktreeList>,
+) {
+    let mut list = None;
+    let main = crate::worktree_gc::observed_main(start, || {
+        let limits = crate::mailbox_view::passive_limits();
+        let found = aida_core::mailbox_logical::WorktreeList::read(start, &limits);
+        let list = list.insert(found);
+        own_main(start).or_else(|| list.main(start))
+    });
+    (main, list)
+}
 
 pub(crate) fn handle_statusline_command(
     color: &str,
     title: bool,
     client: Option<&str>,
     tmux_pane_pid: Option<u32>,
+    usage_root: &mut Option<std::path::PathBuf>,
 ) -> Result<()> {
     // trace:FR-1-041 | ai:claude
     // trace:TASK-896 — an OSC terminal-title string carries no ANSI, so
@@ -81,10 +105,27 @@ pub(crate) fn handle_statusline_command(
         (effective_role_name, role_is_default),
     );
 
+    // trace:BUG-3108 | ai:codex
+    let checkout = crate::find_project_root().ok();
+    let start = checkout.as_deref().unwrap_or(&project_root);
+    let (checkout_main, list) = observe_checkout(start);
+    let project_checkout = crate::find_project_root_from(&project_root).ok();
+    let (main, list) = match project_checkout.as_deref() {
+        Some(root) if root != start && !list.as_ref().is_some_and(|l| l.covers(root)) => {
+            observe_checkout(root)
+        }
+        // The one list failed: the project is looked at itself.
+        Some(root) if root != start && checkout_main.is_none() => {
+            let main = crate::worktree_gc::observed_main(root, || own_main(root));
+            (main, list)
+        }
+        Some(_) => (checkout_main.clone(), list),
+        None => (Some(project_root.clone()), None),
+    };
     // STORY-79: opportunistic background fetch. Fire-and-forget; uses
     // current state for this render, refreshed state next render.
     // trace:STORY-79 | ai:claude
-    {
+    if main.is_some() {
         let store_path = if project_root.join(".aida-store").exists() {
             project_root.join(".aida-store")
         } else {
@@ -100,7 +141,11 @@ pub(crate) fn handle_statusline_command(
     // cache.db yet (fresh `aida init` with no reads). Render contract
     // below: skip `Fresh`, surface everything else.
     // trace:STORY-78 | ai:claude
-    let cache_path = aida_core::db::migrated_project_cache_path(&project_root);
+    let cache_path = if main.is_some() {
+        aida_core::db::migrated_project_cache_path(&project_root)
+    } else {
+        aida_core::db::project_cache_path(&project_root)
+    };
     let cache_freshness = if cache_path.exists() {
         match rusqlite::Connection::open_with_flags(
             &cache_path,
@@ -165,16 +210,18 @@ pub(crate) fn handle_statusline_command(
     // `conversationId`); Codex and plain renders fall back to the client's
     // per-session env. trace:STORY-1843 | ai:claude
     let raw_payload = client.and_then(|_| statusline_contract::read_stdin_payload());
-    if let Some(handle) = statusline_session_handle(
-        &main_worktree_root_from(&project_root),
-        client,
-        raw_payload.as_deref(),
-        tmux_pane_pid,
-    ) {
+    let refused = std::path::Path::new(crate::seat_clone::UNVERIFIED_MAIN_SENTINEL);
+    let drain_root = checkout_main.as_deref().filter(|p| *p != refused);
+    *usage_root = checkout
+        .as_ref()
+        .and(drain_root)
+        .map(std::path::Path::to_path_buf);
+    if let Some(handle) = main.as_deref().and_then(|root| {
+        statusline_session_handle(root, client, raw_payload.as_deref(), tmux_pane_pid)
+    }) {
         parts.push(handle.blue().bold().to_string());
     }
-    let drain_root = find_main_worktree_root().unwrap_or_else(|_| project_root.clone());
-    if let Some(segment) = crate::drain_state::status_segment(&drain_root) {
+    if let Some(segment) = drain_root.and_then(crate::drain_state::status_segment) {
         parts.push(segment.cyan().bold().to_string());
     }
     // TASK-306: orchestrator-context badge. When this interactive session is
@@ -186,10 +233,7 @@ pub(crate) fn handle_statusline_command(
     // the main worktree (a phase child runs in a sibling worktree), so
     // corroboration resolves the main root. trace:TASK-306 | ai:claude
     {
-        let orch_root = find_main_worktree_root()
-            .ok()
-            .unwrap_or_else(|| project_root.clone());
-        if orchestrator::detect(&orch_root).is_orchestrated() {
+        if drain_root.is_some_and(|root| orchestrator::detect(root).is_orchestrated()) {
             let phase = std::env::var(orchestrator::PHASE_ENV)
                 .ok()
                 .and_then(|v| v.trim().parse::<u8>().ok());
@@ -362,7 +406,7 @@ pub(crate) fn handle_statusline_command(
     let mandate_now = chrono::Utc::now();
     if let Some(segment) = crate::mandate::statusline_segment(&mandate_state, mandate_now) {
         parts.push(segment.red().bold().to_string());
-        if let Ok(dir) = crate::gate::mandate::mandate_dir() {
+        if let (Some(_), Ok(dir)) = (&main, crate::gate::mandate::mandate_dir()) {
             crate::mandate::notify_expiry(&dir, &project_root, &mandate_state, mandate_now);
         }
     }
@@ -371,7 +415,22 @@ pub(crate) fn handle_statusline_command(
     // normal informational message stays quiet (the mailbox is a deliberately
     // lightweight channel). Identity is this shell's user id (BUG-89), matching
     // `aida mailbox inbox`. trace:STORY-539 | ai:claude
-    if let Some(urgent) = read_urgent_unread_count(&project_root) {
+    let identity_root = std::env::current_dir()
+        .ok()
+        .and_then(|cwd| crate::find_aida_project_root_from(&cwd).ok());
+    let facts = match identity_root.as_deref() {
+        Some(root) if root != project_root => crate::collect_mail_identity_facts_in(Some(root)),
+        root => crate::mailbox_root::mail_identity_at(root.and(main.as_deref())),
+    };
+    let (_, mail) = crate::mailbox_view::snapshot_view_with_list(
+        &project_root,
+        &project_root.join(".aida-store"),
+        &aida_core::mailbox_logical::ResolvedAudience::from_facts(&facts),
+        &aida_core::mailbox_logical::Query::Inbox,
+        &crate::mailbox_view::passive_limits(),
+        list,
+    );
+    if let Some(urgent) = crate::statusline_counts::urgent_count(&mail) {
         if urgent > 0 {
             parts.push(
                 format!(
@@ -436,7 +495,8 @@ pub(crate) fn handle_statusline_command(
     // consults or toggles the process-wide override itself.
     // trace:TASK-1727 | ai:claude
     let drift_color = colored::control::SHOULD_COLORIZE.should_colorize();
-    if let Some(marker) = primary_checkout_drift_statusline_segment(&drain_root, drift_color) {
+    let status = drain_root.and_then(crate::main_checkout_drift::probe);
+    if let Some(marker) = drift_statusline_segment(status.as_ref(), drift_color) {
         parts.push(marker);
     }
     // sess:<scope> segment — emitted when cwd resolves into an active
@@ -502,7 +562,9 @@ pub(crate) fn handle_statusline_command(
         parts.push(marker.magenta().bold().to_string());
     }
     // trace:STORY-2336 | ai:codex — local cache only, no forge probe.
-    let idle = crate::idle_eligible::collect(&project_root, None, chrono::Utc::now()).len();
+    let idle = main.as_ref().map_or(0, |root| {
+        crate::idle_eligible::collect_at(root, None, chrono::Utc::now()).len()
+    });
     if idle > 0 {
         parts.push(format!("idle eligible:{idle}"));
     }
@@ -599,6 +661,7 @@ pub(crate) fn draft_backlog_statusline_segment(depth: usize) -> Option<String> {
 // trace:STORY-1648 | ai:claude
 // trace:TASK-1727 | ai:antigravity
 // trace:TASK-1727 | ai:claude
+#[cfg(test)]
 pub(crate) fn primary_checkout_drift_statusline_segment(
     drain_root: &std::path::Path,
     color: bool,
@@ -1254,10 +1317,10 @@ pub(crate) fn statusline_session_handle(
         })
 }
 
-fn run_statusline(
+pub(crate) fn run_statusline(
     matches: &clap::ArgMatches,
-    _ctx: &crate::cmdkit::DispatchCtx,
-) -> anyhow::Result<()> {
+    usage_root: &mut Option<std::path::PathBuf>,
+) -> Result<()> {
     let args = <StatuslineArgs as clap::FromArgMatches>::from_arg_matches(matches)?;
     let StatuslineArgs {
         color,
@@ -1275,18 +1338,14 @@ fn run_statusline(
     // stdin JSON payload (model/context/activity/VCS) with the AIDA
     // segment; omitted, behavior is unchanged (no stdin read).
     match action {
-        Some(cli::StatuslineAction::Title) => {
-            return self::handle_statusline_command(color, true, client.as_deref(), *tmux_pane_pid);
-        }
-        Some(act) => return self::handle_statusline_setup_command(act),
-        None => {
-            return self::handle_statusline_command(
-                color,
-                false,
-                client.as_deref(),
-                *tmux_pane_pid,
-            );
-        }
+        Some(cli::StatuslineAction::Title) | None => self::handle_statusline_command(
+            color,
+            action.is_some(),
+            client.as_deref(),
+            *tmux_pane_pid,
+            usage_root,
+        ),
+        Some(act) => handle_statusline_setup_command(act),
     }
 }
 
@@ -1301,7 +1360,7 @@ pub(crate) static STATUSLINE: crate::cmdkit::CommandReg = crate::cmdkit::Command
         skip_role_restore_prompt: true,
         team_identity_write: false,
     },
-    run: crate::cmdkit::Handler::Early(run_statusline),
+    run: crate::cmdkit::Handler::EarlyWithRoot(run_statusline),
 };
 
 // trace:TASK-2631 | ai:codex

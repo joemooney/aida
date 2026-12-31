@@ -1,6 +1,6 @@
 ---
 name: prefer local time in user-facing output
-description: Joe prefers timestamps in his local timezone (not UTC) for any human-facing CLI / status / version output
+description: Use the reader's local timezone for human-facing CLI, status and version output
 type: feedback
 propagation: scaffolding-pack
 originSessionId: 1bf450af-f9e9-49d0-a098-79696b14cefc

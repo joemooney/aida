@@ -888,10 +888,10 @@ mod task_1330_identity_gate_tests {
 
     #[test]
     fn allowlist_membership_is_case_insensitive_and_trimmed() {
-        let list = allow(&["Joe.Mooney@gmail.com"]);
-        assert!(email_allowed("joe.mooney@gmail.com", &list));
-        assert!(email_allowed("  JOE.MOONEY@GMAIL.COM  ", &list));
-        assert!(!email_allowed("joe@work.example.com", &list));
+        let list = allow(&["sam.reed@example.com"]);
+        assert!(email_allowed("sam.reed@example.com", &list));
+        assert!(email_allowed("  SAM.REED@EXAMPLE.COM  ", &list));
+        assert!(!email_allowed("sam@work.example.com", &list));
     }
 
     #[test]
@@ -1256,8 +1256,8 @@ mod task_1330_identity_gate_tests {
 }
 
 /// Manage the shared person-alias registry — link the different identity
-/// strings one human registers under across machines (`joe`,
-/// `joe.mooney@gmail.com`) so the queue, team roster, and block list
+/// strings one human registers under across machines (`sam`,
+/// `sam.reed@example.com`) so the queue, team roster, and block list
 /// collapse them to one canonical person. Composes with the case-fold.
 /// Also hosts the identity hygiene gate (`check`, `install-hook`): the
 /// `[identity] allowed_emails` allowlist that refuses commits/pushes
