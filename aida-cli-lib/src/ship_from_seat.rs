@@ -2827,6 +2827,11 @@ pub(crate) fn publication_subject_since(
     tip: &str,
     since: Option<&str>,
 ) -> Option<String> {
+    publication_commit(main, tip, since).map(|(_, subject)| subject)
+}
+
+// trace:BUG-3151 | ai:codex
+fn publication_commit(main: &Path, tip: &str, since: Option<&str>) -> Option<(String, String)> {
     let base = crate::detect_default_branch_ref(main).unwrap_or_else(|| "origin/main".into());
     let base_oid = git_text(
         main,
@@ -2851,16 +2856,16 @@ pub(crate) fn publication_subject_since(
         "--first-parent",
         "-n",
         "32",
-        "--format=%s",
+        "--format=%H%x09%s",
         crate::git_arg_guard::END_OF_OPTIONS,
     ];
     args.extend(range.iter().map(String::as_str));
     let log = git_text(main, &args).ok()?;
     log.lines()
-        .map(str::trim)
-        .find(|subject| !subject.starts_with(HOST_RECONCILE_SUBJECT))
-        .filter(|subject| !subject.is_empty())
-        .map(str::to_string)
+        .filter_map(|line| line.split_once('\t'))
+        .find(|(_, subject)| !subject.trim().starts_with(HOST_RECONCILE_SUBJECT))
+        .filter(|(_, subject)| !subject.trim().is_empty())
+        .map(|(id, subject)| (id.to_owned(), subject.trim().to_owned()))
 }
 
 /// Everything [`run_from`] checks on a staged import before it pushes: the
@@ -3008,6 +3013,10 @@ fn finish_published(
         Ok(crate::forge::ChangeLookup::Found(change)) => {
             require_publication_branch(main, &seat.root, branch)?;
             eprintln!("  found open PR-{} for branch {branch}", change.id);
+            // trace:BUG-3151 | ai:codex
+            if let Err(error) = repair_text(main, change.id, branch, tip) {
+                eprintln!("warning: PR text not updated: {error:#}");
+            }
             // Repair titles left by older rework publishers without overwriting
             // a descriptive title an author has already chosen.
             // trace:TASK-2891 | ai:codex
@@ -3240,15 +3249,40 @@ fn describe_lookup(lookup: &crate::forge::ChangeLookup) -> String {
 /// that it was published from the seat by the host.
 // trace:BUG-HOME-038 | ai:claude
 pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
-    let mut body = crate::pr_ship::derive_pr_body_from_commit(message);
-    if !body.trim().is_empty() {
-        body.push_str("\n\n");
-    }
+    let text = crate::pr_ship::derive_pr_body_from_commit(message);
+    let mut body = crate::lane_text::replace("", &text, false).unwrap();
+    body.push_str("\n\n");
     body.push_str(&format!(
         "Published from seat `{seat_name}` with `aida ship --from-seat`: bundled inside the \
          seat sandbox, verified and pushed by the host; no seat hook ran."
     ));
     body
+}
+
+// trace:BUG-3151 | ai:codex
+fn repair_text(main: &Path, pr: u64, branch: &str, tip: &str) -> Result<()> {
+    let (id, _) = publication_commit(main, tip, None).context("publication commit unavailable")?;
+    let message = git_text(main, &["log", "-1", "--format=%B", &id])?;
+    let text = crate::pr_ship::derive_pr_body_from_commit(&message);
+    if text.lines().all(|line| {
+        line.trim().is_empty()
+            || line.split_once(": ").is_some_and(|(name, _)| {
+                !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            })
+    }) {
+        eprintln!("PR text not updated: the lane gave none");
+        return Ok(());
+    }
+    for attempt in 1.. {
+        let result = crate::forge::update_publication_body(main, pr, branch, tip, |old| {
+            crate::lane_text::replace(old, &text, true)
+        });
+        if result.is_ok() || attempt == 3 {
+            return result;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250 * attempt));
+    }
+    unreachable!()
 }
 
 /// Open the PR for a published seat branch at `tip`: titled from the owning

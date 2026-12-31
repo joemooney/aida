@@ -214,6 +214,8 @@ mod now;
 mod wip_limit;
 // trace:STORY-2640 | ai:codex
 mod lane_fast_gate;
+// trace:BUG-3151 | ai:codex
+mod lane_text;
 // trace:BUG-2781 | ai:claude
 mod lane_salvage;
 // trace:STORY-2844 | ai:codex

@@ -145,7 +145,11 @@ fn prompt_change_inputs(
     metadata: Result<(String, String)>,
 ) -> (ReviewCoverage, Option<String>) {
     match metadata {
-        Ok((title, body)) => (prompt_coverage(messages, &title), Some(body)),
+        // trace:BUG-3151 | ai:codex
+        Ok((title, body)) => (
+            prompt_coverage(messages, &title),
+            Some(crate::lane_text::visible(&body)),
+        ),
         Err(err) => {
             eprintln!("warning: could not read change title or slice scope: {err:#}");
             (review_coverage_from_commits(messages), None)

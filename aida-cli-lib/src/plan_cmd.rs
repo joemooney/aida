@@ -252,7 +252,8 @@ fn synthesize_plan_from_pr(pr: &CapturedPr, date: &str) -> String {
         pr.title.trim().to_string()
     };
 
-    let body = pr.body.trim();
+    let visible = crate::lane_text::visible(&pr.body); // trace:BUG-3151 | ai:codex
+    let body = visible.trim();
     let approach = if body.is_empty() {
         format!(
             "{NOT_CAPTURED}\n\nThis plan was reconstructed from PR-{} after the fact; the PR \
