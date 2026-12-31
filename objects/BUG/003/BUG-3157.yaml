@@ -17,7 +17,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T03:46:44.683640040Z
-modified_at: 2026-12-31T06:26:49.537510058Z
+modified_at: 2026-12-31T06:28:22.493613841Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -57,6 +57,12 @@ comments:
   content: Implementer push 07577802b8ab declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-31T06:25:28.415133334Z
   modified_at: 2026-12-31T06:25:28.415133334Z
+  session_id: 01a2ca3e6e27
+- id: 01a2cac9-095d-7e72-9b0b-cb9c31d0f393
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3157-counted-wait` at head `07577802b8ab17e6b4b9c691f9e4411d6efee9f5`.'
+  created_at: 2026-12-31T06:28:22.493609700Z
+  modified_at: 2026-12-31T06:28:22.493609700Z
   session_id: 01a2ca3e6e27
 history:
 - id: 01a2ca3e-fbd5-7bc3-b7bf-81176062daec
