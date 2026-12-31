@@ -260,3 +260,52 @@ fn bug_3141_incomplete_read_only() {
 fn bug_3141_directory() {
     unchanged(Some(".aida/\n"), false);
 }
+
+/// A long line passes by in pieces: it is not kept, and what follows it counts.
+// trace:BUG-3141 | ai:claude
+#[test]
+fn bug_3141_long_line() {
+    let (_home, root) = project();
+    let path = root.join(".gitignore");
+    let mut old = vec![b'#'];
+    old.resize(3 << 20, 0xff);
+    for (command, rest, named) in [
+        ("scaffold apply", "\n.aida/cache.db\nreview-rules.toml", 1),
+        ("init", "\n.aida/*\n.aida/reserved-paths.toml\n", 0),
+    ] {
+        let old = [&old[..], rest.as_bytes()].concat();
+        fs::write(&path, &old).unwrap();
+        let (names, ended) =
+            super::super::named_lines(&mut fs::File::open(&path).unwrap()).unwrap();
+        assert_eq!(
+            (names.trim_end(), ended),
+            (rest.trim(), rest.ends_with('\n'))
+        );
+        cli(&root, command);
+        let now = fs::read(&path).unwrap();
+        assert!(now.starts_with(&old), "{command}");
+        assert!(now.len() > old.len(), "{command}");
+        for (i, name) in SHARED.iter().enumerate() {
+            check(&root, name, i == named);
+        }
+    }
+}
+
+/// Too many such lines: nothing is written, and the reason is said.
+// trace:BUG-3141 | ai:claude
+#[test]
+fn bug_3141_too_many_lines() {
+    let (_home, root) = project();
+    let path = root.join(".gitignore");
+    let many = ".aida/x\n".repeat((1 << 20) / 8 + 1);
+    for (command, rule) in [("scaffold apply", ""), ("init", ".aida/*\n")] {
+        let old = format!("{rule}{many}");
+        fs::write(&path, &old).unwrap();
+        let (out, err) = cli(&root, command);
+        assert!(
+            format!("{out}{err}").contains("too many lines name .aida files"),
+            "{command}: {out}{err}"
+        );
+        assert_eq!(fs::read_to_string(&path).unwrap(), old, "{command}");
+    }
+}

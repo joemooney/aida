@@ -380,11 +380,51 @@ pub(crate) fn missing_advice(root: &std::path::Path) -> Option<String> {
         .or(Some("Run: aida scaffold apply".into()))
 }
 
+/// The short lines of an ignore file that can name a file below `.aida`, and
+/// whether the file ends with a newline. The file is read in pieces: a longer
+/// line passes by, and more than 1 MiB of such lines is an error.
+// trace:BUG-3141 | ai:claude
+fn named_lines(file: &mut std::fs::File) -> std::io::Result<(String, bool)> {
+    use std::io::Read;
+    const LONGEST: usize = 256;
+    const MOST: usize = 1 << 20;
+    let (mut names, mut line, mut last) = (String::new(), Vec::new(), b'\n');
+    let mut keep = |line: &mut Vec<u8>| {
+        let text = std::str::from_utf8(line).unwrap_or_default();
+        if line.len() <= LONGEST && (text.contains(".aida") || text.contains(".toml")) {
+            names.push_str(text);
+            names.push('\n');
+        }
+        line.clear();
+        if names.len() > MOST {
+            return Err(std::io::Error::other("too many lines name .aida files"));
+        }
+        Ok(())
+    };
+    let mut piece = [0; 8192];
+    loop {
+        let n = file.read(&mut piece)?;
+        if n == 0 {
+            break;
+        }
+        for byte in &piece[..n] {
+            if *byte == b'\n' {
+                keep(&mut line)?;
+            } else if line.len() <= LONGEST {
+                line.push(*byte);
+            }
+        }
+        last = piece[n - 1];
+    }
+    keep(&mut line)?;
+    Ok((names, last == b'\n'))
+}
+
 /// Appends the first init's file, without the lines of a shared file that the
-/// existing text already names. A link or a second name found after opening is
-/// not written.
+/// existing text already names. An existing file is never read whole, and a link
+/// or a second name found after opening is not written.
 pub(crate) fn append_rule(root: &std::path::Path, create: bool) -> std::io::Result<()> {
-    use std::io::{Read, Write};
+    use std::io::Write;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     let scratch = tempfile::tempdir()?;
     add_aida_gitignore_entries(scratch.path(), ".aida-store").map_err(std::io::Error::other)?;
@@ -399,19 +439,18 @@ pub(crate) fn append_rule(root: &std::path::Path, create: bool) -> std::io::Resu
     if !meta.is_file() || meta.nlink() != 1 {
         return Err(std::io::Error::other("it changed when opened"));
     }
-    let mut old = Vec::new();
-    file.read_to_end(&mut old)?;
-    if old.last().is_some_and(|last| *last != b'\n') {
+    // trace:BUG-3141 | ai:claude
+    let (names, ended) = named_lines(&mut file)?;
+    if !ended {
         file.write_all(b"\n")?;
     }
-    // trace:BUG-3141 | ai:claude
-    let shared = shared_entries(&String::from_utf8_lossy(&old));
+    let shared = shared_entries(&names);
     file.write_all(block.replace(&shared_entries(""), &shared).as_bytes())
 }
 
 // trace:BUG-3141 | ai:codex
 pub(crate) fn reinit_gitignore(root: &std::path::Path) -> Result<()> {
-    use std::io::{Read, Write};
+    use std::io::Write;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     let path = root.join(".gitignore");
     let mut block = shared_entries("");
@@ -430,9 +469,7 @@ pub(crate) fn reinit_gitignore(root: &std::path::Path) -> Result<()> {
         if !old.is_file() || old.nlink() != 1 {
             return Err(std::io::Error::other("file changed when opened"));
         }
-        let mut bytes = Vec::new();
-        reader.read_to_end(&mut bytes)?;
-        let content = String::from_utf8_lossy(&bytes);
+        let (content, _) = named_lines(&mut reader)?;
         if has_aida_runtime_deny_pattern(&content) {
             block = shared_entries(&content);
             if !block.is_empty() {
