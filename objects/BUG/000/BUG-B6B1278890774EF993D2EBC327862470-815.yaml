@@ -12,12 +12,12 @@ description: |-
   - [ ] Both comparisons (inside the session's folder; the work folder is the session's folder) follow the rule of `lease_covers_cwd`.
   - [ ] A test of the comparison with both forms of a Windows path.
   - [ ] No change on Linux and macOS.
-status: Draft
+status: Rejected
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T06:48:20.466071496Z
-modified_at: 2026-12-31T04:57:53.624799169Z
+modified_at: 2026-12-31T04:57:57.879474289Z
 req_type: Bug
 comments:
 - id: 01a2ca76-34bf-7210-800d-5b563fe3ebd5
@@ -27,6 +27,16 @@ comments:
   modified_at: 2026-12-31T04:57:53.624799169Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+history:
+- id: 01a2ca76-4377-7ec1-8672-6b99bc736f58
+  author: joe
+  timestamp: 2026-12-31T04:57:57.879466892Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
 filed_at:
   code_sha: b6f377c15655ac94ca5044e8ca0654c5525cab55
   branch: main
