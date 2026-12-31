@@ -14,7 +14,11 @@ fn task_4014_default_off_matches_pre_pr_launch() {
         crate::review_blocking::commit_config_for_test(root);
         assert!(!freshness::project_admits_fast(root));
         let input = "/aida-review --pr 42";
-        let baseline = format!("{input}{}", crate::review_blocking::prompt(root).unwrap());
+        let policy = crate::review_blocking::prompt(root).unwrap();
+        // This project has no remote, and a failed read is said. trace:BUG-3151 | ai:claude
+        let unread =
+            "The comments could not be read: set origin to the https or ssh URL of the project";
+        let baseline = format!("{input}{policy}\n\n{unread}\n\n");
         let mut prompt = input.to_string();
         compose_launch_prompt(root, "reviewer", Some(42), false, false, &mut prompt).unwrap();
         assert_eq!(prompt.as_bytes(), baseline.as_bytes());

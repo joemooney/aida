@@ -171,6 +171,21 @@ pub fn derive_pr_body_from_commit(commit_message: &str) -> String {
     body.join("\n")
 }
 
+/// Text of a commit, made harmless for a comment or a description. GitLab runs
+/// a line that begins with `/` as a command of the account that posts it.
+// trace:BUG-3151 | ai:claude
+pub(crate) fn without_commands(text: &str) -> String {
+    let (mut out, mut start) = (String::with_capacity(text.len()), true);
+    for c in text.chars() {
+        if start && c == '/' {
+            out.push('\\');
+        }
+        start = matches!(c, '\n' | '\r') || (start && c.is_whitespace());
+        out.push(c);
+    }
+    out
+}
+
 /// BUG-2702: the spec IDs a branch name carries under AIDA's branch
 /// conventions: `<type>-<n>-<slug>` and the node-local
 /// `<type>-<node>-<n>`, where `<type>` is a built-in spec-type prefix

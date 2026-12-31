@@ -127,7 +127,9 @@ pub(crate) fn review_prompt(
     // trace:STORY-2913 | ai:claude — every launch quotes the active policy
     // and its provenance, the all-block default and an invalid list included.
     let policy = crate::review_blocking::launch_prompt(root, || calibration_context(root, pr))?;
-    let with_policy = format!("{prompt}{policy}");
+    // trace:BUG-3151 | ai:codex
+    let repair = crate::review_prompt::latest_repair(root, pr, None);
+    let with_policy = format!("{prompt}{policy}{repair}");
     let prompt = with_policy.as_str();
     // Strict projects do not need a new forge request or synthetic evidence.
     if !freshness::project_admits_fast(root) {

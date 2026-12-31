@@ -2850,6 +2850,11 @@ pub(crate) fn publication_subject_since(
     tip: &str,
     since: Option<&str>,
 ) -> Option<String> {
+    publication_commit(main, tip, since).map(|(_, subject)| subject)
+}
+
+// trace:BUG-3151 | ai:codex
+fn publication_commit(main: &Path, tip: &str, since: Option<&str>) -> Option<(String, String)> {
     let base = crate::detect_default_branch_ref(main).unwrap_or_else(|| "origin/main".into());
     let base_oid = git_text(
         main,
@@ -2874,16 +2879,16 @@ pub(crate) fn publication_subject_since(
         "--first-parent",
         "-n",
         "32",
-        "--format=%s",
+        "--format=%H%x09%s",
         crate::git_arg_guard::END_OF_OPTIONS,
     ];
     args.extend(range.iter().map(String::as_str));
     let log = git_text(main, &args).ok()?;
     log.lines()
-        .map(str::trim)
-        .find(|subject| !subject.starts_with(HOST_RECONCILE_SUBJECT))
-        .filter(|subject| !subject.is_empty())
-        .map(str::to_string)
+        .filter_map(|line| line.split_once('\t'))
+        .find(|(_, subject)| !subject.trim().starts_with(HOST_RECONCILE_SUBJECT))
+        .filter(|(_, subject)| !subject.trim().is_empty())
+        .map(|(id, subject)| (id.to_owned(), subject.trim().to_owned()))
 }
 
 /// Everything a publication ([`run_from_with_reconciliation`]) checks on a
@@ -3032,6 +3037,10 @@ fn finish_published(
         Ok(crate::forge::ChangeLookup::Found(change)) => {
             require_publication_branch(main, &seat.root, branch)?;
             eprintln!("  found open PR-{} for branch {branch}", change.id);
+            // trace:BUG-3151 | ai:codex
+            if let Err(error) = post_repair_text(main, &change, branch, tip, pending_note) {
+                eprintln!("warning: no repair text posted: {error:#}");
+            }
             // Repair titles left by older rework publishers without overwriting
             // a descriptive title an author has already chosen.
             // trace:TASK-2891 | ai:codex
@@ -3264,7 +3273,8 @@ fn describe_lookup(lookup: &crate::forge::ChangeLookup) -> String {
 /// that it was published from the seat by the host.
 // trace:BUG-HOME-038 | ai:claude
 pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
-    let mut body = crate::pr_ship::derive_pr_body_from_commit(message);
+    let body = crate::pr_ship::derive_pr_body_from_commit(message);
+    let mut body = crate::pr_ship::without_commands(&body);
     if !body.trim().is_empty() {
         body.push_str("\n\n");
     }
@@ -3272,7 +3282,145 @@ pub(crate) fn seat_pr_body(message: &str, seat_name: &str) -> String {
         "Published from seat `{seat_name}` with `aida ship --from-seat`: bundled inside the \
          seat sandbox, verified and pushed by the host; no seat hook ran."
     ));
+    body.push_str("\n\nLater rounds: see the comments headed 'Repair round'.");
     body
+}
+
+// trace:BUG-3151 | ai:codex
+pub(crate) const REPAIR_HEADING: &str = "Repair round, commit ";
+
+pub(crate) fn repair_comments(
+    forge: &dyn crate::forge::Forge,
+    change: &crate::forge::ChangeRef,
+) -> Result<Vec<crate::forge::ForgeComment>> {
+    let author = forge.comment_author_login()?;
+    let mut comments = forge.list_change_comments(change)?;
+    comments.retain(|c| {
+        c.author == author
+            && matches!(c.kind, "issue_comment" | "mr_note")
+            && c.body
+                .lines()
+                .next()
+                .and_then(|s| s.strip_prefix(REPAIR_HEADING))
+                .is_some_and(|id| id.len() == 12 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+    });
+    Ok(comments)
+}
+
+// trace:BUG-3151 | ai:codex
+fn repair_lines(main: &Path, message: &str, pending_note: Option<&str>) -> Result<String> {
+    use std::io::Write;
+    let body = crate::pr_ship::derive_pr_body_from_commit(message);
+    let mut lines: Vec<_> = body.lines().collect();
+    if pending_note.is_some() && lines.first().copied() == pending_note {
+        lines.remove(0);
+    }
+    while lines.last().is_some_and(|s| {
+        let s = s.trim();
+        s.is_empty() || (s.starts_with("(Refs ") && s.ends_with(')'))
+    }) {
+        lines.pop();
+    }
+    let mut input = tempfile::tempfile()?;
+    writeln!(input, "subject\n\n{}", lines.join("\n"))?;
+    std::io::Seek::rewind(&mut input)?;
+    let parsed = aida_core::git_ops::host_git_command(main)
+        .args(["interpret-trailers", "--parse", "--no-divider"])
+        .stdin(input)
+        .output()?;
+    anyhow::ensure!(
+        parsed.status.success(),
+        "git trailer parsing failed: {}",
+        String::from_utf8_lossy(&parsed.stderr)
+    );
+    // Git takes a block for trailers that also holds other lines: these stay.
+    // It prints each trailer on one line, with blanks of its own.
+    // trace:BUG-3151 | ai:claude
+    let bare = |s: &str| s.split_whitespace().collect::<String>();
+    let mut end = lines.len();
+    for trailer in String::from_utf8(parsed.stdout)?.lines().rev() {
+        let mut after = end;
+        for at in (0..end).rev() {
+            if lines[at].starts_with([' ', '\t']) {
+                continue;
+            }
+            if bare(&lines[at..after].concat()) == bare(trailer) {
+                lines.drain(at..after);
+                end = at;
+                break;
+            }
+            after = at;
+        }
+    }
+    let mut text = String::new();
+    for line in lines.into_iter().skip_while(|s| s.trim().is_empty()) {
+        if line.starts_with(REPAIR_HEADING) {
+            text.push(' ');
+        }
+        text.push_str(line);
+        text.push('\n');
+    }
+    Ok(text.trim_end().to_owned())
+}
+
+// trace:BUG-3151 | ai:codex
+fn post_repair_text(
+    main: &Path,
+    change: &crate::forge::ChangeRef,
+    branch: &str,
+    tip: &str,
+    pending_note: Option<&str>,
+) -> Result<()> {
+    let (id, _) = publication_commit(main, tip, None).context("publication commit unavailable")?;
+    let message = git_text(main, &["log", "-1", "--format=%B", &id])?;
+    let mut text = repair_lines(main, &message, pending_note)?;
+    // A reconciliation alone carries no new declaration.
+    if id != tip && git_text(main, &["merge-base", &id, &format!("{tip}^2")])? == id {
+        text.clear();
+    }
+    if text.is_empty() {
+        eprintln!("no repair text posted: the lane gave none");
+        return Ok(());
+    }
+    let forge = crate::review_comments::publication_forge(main)?;
+    // The number of a GitLab request counts only in the project it came from,
+    // and the caller's lookup may have asked another. trace:BUG-3151 | ai:claude
+    let own;
+    let change = match forge.kind() {
+        crate::forge::ForgeKind::GitLab => match forge.change_for_branch(branch)? {
+            crate::forge::ChangeLookup::Found(found) => {
+                own = found;
+                &own
+            }
+            other => anyhow::bail!("no open request of `{branch}` in origin's project: {other:?}"),
+        },
+        _ => change,
+    };
+    for attempt in 1..=3 {
+        let head = forge.change_metadata(change.id, &mut crate::network_retry::NoopSink)?;
+        require_publication_change(branch, &head.head_ref, head.is_cross_repository)?;
+        if head.head_sha == tip {
+            break;
+        }
+        anyhow::ensure!(attempt < 3, "stale head {}, expected {tip}", head.head_sha);
+        std::thread::sleep(std::time::Duration::from_millis(250 * attempt));
+    }
+    let heading = format!("{REPAIR_HEADING}{}", &tip[..12]);
+    if repair_comments(&*forge, change)?
+        .iter()
+        .any(|c| c.body.lines().next() == Some(&heading))
+    {
+        return Ok(());
+    }
+    // Before the cut, which only removes whole lines and keeps the forge's limit.
+    let mut comment = crate::pr_ship::without_commands(&format!("{heading}\n\n{text}"));
+    const CUT: &str = "\n(cut here: the rest is in the commit message)";
+    if comment.len() > 65536 {
+        let limit = comment.floor_char_boundary(65536 - CUT.len());
+        comment.truncate(comment[..limit].rfind('\n').unwrap());
+        comment.push_str(CUT);
+    }
+    forge.comment(change, &comment)
 }
 
 // trace:BUG-3109 | ai:codex

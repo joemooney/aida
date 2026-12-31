@@ -1437,6 +1437,7 @@ pub(crate) fn orchestrator_pr_title_and_body(commit_msg: &str) -> Result<(String
         anyhow::bail!("could not derive a non-empty PR title from the latest commit");
     }
     let commit_body = pr_ship::derive_pr_body_from_commit(commit_msg);
+    let commit_body = pr_ship::without_commands(&commit_body); // trace:BUG-3151 | ai:claude
     let note = "Opened by the AIDA orchestrator because the implementer completed with committed work but no open PR.";
     let body = if commit_body.trim().is_empty() {
         note.to_string()

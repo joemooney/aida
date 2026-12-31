@@ -4479,6 +4479,38 @@ impl GitLabForge {
         Ok((out, process_succeeded))
     }
 
+    /// POST `payload` to the pinned host. The body goes on stdin, never in argv.
+    // trace:STORY-4170 trace:BUG-3151 | ai:claude
+    fn glab_post(
+        &self,
+        pin: &crate::merge_hold::PinnedRepo,
+        path: &str,
+        payload: &serde_json::Value,
+    ) -> Result<(Output, u64)> {
+        use std::io::{Seek, Write};
+        let glab =
+            crate::resolve_forge_cli(ForgeKind::GitLab).context("could not invoke `glab`")?;
+        let mut cmd = Command::new(glab);
+        cmd.current_dir(&self.project_root)
+            .env_remove("DEBUG")
+            .env_remove("GLAB_DEBUG");
+        cmd.args(["api", "-X", "POST", path, "--input", "-"]);
+        cmd.args(["-H", "Content-Type: application/json", "--include"]);
+        cmd.args(["--hostname", &pin.host]);
+        let mut body = tempfile::tempfile().context("stage `glab` stdin")?;
+        write!(body, "{payload}")
+            .and_then(|()| body.rewind())
+            .context("stage `glab` stdin")?;
+        cmd.stdin(body);
+        let timeout = crate::forge_lookup::remaining_call_budget(GH_POST_TIMEOUT)
+            .context("forge deadline expired before `glab` ran")?;
+        let mut out = run_inline_post(cmd, timeout, "glab")?;
+        let status = read_glab_api_response(&mut out).map_err(|_| {
+            InlinePostFailure::OutcomeUnknown("no confirmation of the GitLab note".into())
+        })?;
+        Ok((out, status))
+    }
+
     fn glab_api_put(&self, path: &str, fields: &[(&str, &str)]) -> Result<(Output, u64)> {
         let mut args: Vec<String> = vec!["api".into(), "-X".into(), "PUT".into(), path.into()];
         for (k, v) in fields {
@@ -4617,27 +4649,8 @@ impl Forge for GitLabForge {
         }
         let payload = json!({"body":comment.body,"position":position});
         drop(cached);
-        let glab =
-            crate::resolve_forge_cli(ForgeKind::GitLab).context("could not invoke `glab`")?;
-        let mut cmd = Command::new(glab);
-        cmd.current_dir(&self.project_root)
-            .env_remove("DEBUG")
-            .env_remove("GLAB_DEBUG");
-        let path = format!("{endpoint}/discussions");
-        cmd.args(["api", "-X", "POST", &path, "--input", "-"]);
-        cmd.args(["-H", "Content-Type: application/json", "--include"]);
-        cmd.args(["--hostname", &pin.host]);
-        use std::io::{Seek, Write};
-        let mut body = tempfile::tempfile().context("stage `glab` stdin")?;
-        write!(body, "{payload}")
-            .and_then(|()| body.rewind())
-            .context("stage `glab` stdin")?;
-        cmd.stdin(body);
-        let timeout = crate::forge_lookup::remaining_call_budget(GH_POST_TIMEOUT)
-            .context("forge deadline expired before `glab` ran")?;
-        let mut out = run_inline_post(cmd, timeout, "glab")?;
         let unknown = || OutcomeUnknown("no confirmation of the GitLab note".into());
-        let status = read_glab_api_response(&mut out).map_err(|_| unknown())?;
+        let (out, status) = self.glab_post(pin, &format!("{endpoint}/discussions"), &payload)?;
         if (400..500).contains(&status) && status != 408 {
             return Err(Rejected(format!("HTTP {status}")).into());
         }
@@ -5004,8 +5017,13 @@ impl Forge for GitLabForge {
         // invocation changes. Preserves the BUG-257 transient (CliMissing /
         // Unreachable) vs definitive (NoChange) split the orchestrator's phase-1
         // verdict depends on. trace:STORY-509 trace:BUG-639 | ai:claude
+        // A pinned client asks its own project. trace:BUG-3151 | ai:claude
+        let project = match &self.metadata_repo {
+            Some(pin) => gitlab_encode_project_path(&pin.path),
+            None => ":id".to_string(),
+        };
         let out = self.glab_api_get(
-            "projects/:id/merge_requests",
+            &format!("projects/{project}/merge_requests"),
             &[("source_branch", branch), ("state", "opened")],
         );
         Ok(glab_lookup_from_list_output(out, branch))
@@ -5505,6 +5523,21 @@ impl Forge for GitLabForge {
     fn comment(&self, c: &ChangeRef, body: &str) -> Result<()> {
         // STORY-509: `glab mr note <iid> --message <body>` posts a comment on the
         // MR — the glab equivalent of `gh pr comment`. trace:STORY-509 | ai:claude
+        // A pinned client writes to the project it reads: `glab` alone would
+        // choose one, in a fork often the upstream. trace:BUG-3151 | ai:claude
+        if let Some(pin) = &self.metadata_repo {
+            let project = gitlab_encode_project_path(&pin.path);
+            let path = format!("projects/{project}/merge_requests/{}/notes", c.id);
+            let (out, status) = self.glab_post(pin, &path, &serde_json::json!({ "body": body }))?;
+            // Every other HTTP status than 2xx has made this a failure too.
+            anyhow::ensure!(
+                out.status.success(),
+                "glab note failed for !{} (HTTP {status}): {}",
+                c.id,
+                String::from_utf8_lossy(&out.stderr).trim()
+            );
+            return Ok(());
+        }
         let out = self.glab(&["mr", "note", &c.id.to_string(), "--message", body])?;
         anyhow::ensure!(
             out.status.success(),

@@ -826,7 +826,7 @@ esac
         assert_eq!(title, git_ok(&lane.clone, &["log", "-1", "--format=%s"]));
         assert!(title.ends_with("(BUG-1)"), "{title}");
         assert_eq!(root.join("draft").is_file(), draft);
-        let note = "Published from seat `aida-seat-aida-early-refusal` with `aida ship --from-seat`: bundled inside the seat sandbox, verified and pushed by the host; no seat hook ran.";
+        let note = "Published from seat `aida-seat-aida-early-refusal` with `aida ship --from-seat`: bundled inside the seat sandbox, verified and pushed by the host; no seat hook ran.\n\nLater rounds: see the comments headed 'Repair round'.";
         let expected = if prefix.is_empty() {
             note.to_owned()
         } else {

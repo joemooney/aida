@@ -1026,9 +1026,15 @@ fn review_prepare(
                 e.body_snippet = e.body_snippet.take().filter(|_| e.is_untouched_in_diff);
             }
         }
+        // trace:BUG-3151 | ai:codex
+        let repair = args
+            .pr
+            .map(|pr| crate::review_prompt::latest_repair(&project_root, pr, head_ref.as_deref()))
+            .unwrap_or_default();
         let prompt = |batch: &ReviewBatch, (list_other_files, cross): (bool, bool)| {
             let cg = if cross { &codegraph_context } else { &pass0_cg };
             let mut p = refusals.to_owned();
+            p += &repair;
             p += &batch_prompt_enriched(
                 &project_root,
                 &mode,

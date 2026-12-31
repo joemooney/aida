@@ -62,7 +62,8 @@ pub(crate) fn pr_ship_create_pr(project_root: &std::path::Path, branch: &str) ->
     }
     let commit_msg = String::from_utf8_lossy(&commit_msg_out.stdout).to_string();
     let title = derive_pr_title_from_commit(&commit_msg);
-    let mut body = derive_pr_body_from_commit(&commit_msg);
+    let body = derive_pr_body_from_commit(&commit_msg);
+    let mut body = crate::pr_ship::without_commands(&body); // trace:BUG-3151 | ai:claude
     if title.is_empty() {
         anyhow::bail!("could not derive a non-empty PR title from the latest commit");
     }
