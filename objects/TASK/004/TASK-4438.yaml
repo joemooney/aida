@@ -2,24 +2,33 @@ id: 01a2c8df-b0ac-75e1-b1f8-13b113618ed5
 spec_id: TASK-4438
 agreed_id: TASK-4438
 title: The two source checks of test code also run in the small guard crate
-description: |
-  ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+description: 'ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+
 
   ## Problem
+
   Two tests read the source text of all test code and refuse a change of the working folder without isolation, and a raw change of an environment variable. They need nothing of the program, but they live in the largest test program, whose build takes 8 to 25 minutes. So a mistake is seen only by a full CI run or a wide local run, not by the fast checks before a push.
 
+
   ## Acceptance
+
   - [ ] Both checks also run in the small guard crate, which every lane and the fast tier of CI run already.
+
   - [ ] They look at the same folders as today and find the same places; each of these folders must exist and hold at least one Rust file directly in it (tests of aida-testkit may be absent, as on main), so that a moved, misspelled or emptied folder can not pass. What a scanner skips inside a folder stays as it is today.
+
   - [ ] Each check is red there for one inserted offence, and names file and line.
+
   - [ ] The scanner is moved, not copied: no further copy of it exists afterwards (the smaller one in aida-core stays as it is).
+
   - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
+
+  '
 status: Done
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
-created_at: 2026-12-30T21:33:52.684681384Z
-modified_at: 2026-12-31T00:57:41.850973244Z
+created_at: 2026-12-30 21:33:52.684681+00:00
+modified_at: 2026-12-31 00:57:41.850973+00:00
 req_type: Task
 tags:
 - deferred-comment:finding-hash:752a6e0d
@@ -28,123 +37,160 @@ relationships:
 - rel_type:
     custom: implemented-by
   target_id: 01a2c994-d857-7261-8e35-45f18c752248
-  created_at: 2026-12-31T00:52:58.121245058Z
+  created_at: 2026-12-31 00:52:58.121245+00:00
   created_by: dirtlab
 comments:
 - id: 01a2c8fc-370f-7aa1-97a3-788d1e962f11
   author: joe
   content: 'ADVISOR 2026-12-30: approved; brief signed, sha 74a5f8c8f43c (with one addition: the scanner skips test_env.rs by name, so its unit tests stay there).'
-  created_at: 2026-12-30T22:05:01.545700892Z
-  modified_at: 2026-12-30T22:05:01.545700892Z
+  created_at: 2026-12-30 22:05:01.545700+00:00
+  modified_at: 2026-12-30 22:05:01.545700+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c983-019b-7df3-9228-75903b6114e2
   author: dirtlab
-  content: |-
-    ## Implementer self-review
+  content: '## Implementer self-review
+
     Reviewed HEAD: 317585decfb8e109ded44236519923cec3704ff2 (native base). The merge-base diff was empty. Reviewed the pending diff and both new files.
 
+
     AC1: [evidence: behavioral-test] aida-ci-guards/lib.rs:44-47 mounts both modules. Both task_4438 tests ran and passed in the guard suite. scripts/ratchet-set.json:887 lists both.
+
     AC2: [evidence: behavioral-test] aida-ci-guards/source_scan_tests.rs:5-29 checks the three current roots and scans testkit/tests when present. Misspelled and empty roots failed. A temporary four-root tree reported both violations in each integration directory.
+
     AC3: [evidence: behavioral-test] source_scan_tests.rs:34,45 failed separately for a CLI helper at task_4438_probe.rs:2 and a testkit cfg(test) write at task_4438_probe.rs:4. Both passed after restoration.
+
     AC4: [evidence: manual-inspection] aida-testkit/src/source_scan.rs:4-405 compared equal to the original block after normalizing one helper visibility. test_env.rs:29 preserves the exports. No CLI or core edits.
+
     AC5: [evidence: behavioral-test] 61 passed in 6.40s before, 63 in 5.62s after. No dependency changes.
+
 
     Checked matching names, JSON selection, directory multiplicity, missing inputs and unchanged scanner exclusions. No authority or contract changes. No actionable findings. Existing literal matching and skipped unreadable files remain limitations. The new count checks top-level Rust files in each scanned root.
 
+
     The initial gates, workspace formatting, 25 inventory and structural tests, filtered CLI suite (69 passed, 1 scheduled stress test ignored) and make check-ci-fast passed. Testkit had 48 passes and two failures in test_env/bwrap_scratch_tests.rs, both with "tmpfs parent" on the edited tree and in all three base runs at 317585decfb8. The lane used the same target but recompiled testkit for each run.
 
+
     - task_3838_bwrap_scratch_refuses_cargo_target_and_checks_for_leftovers at line 57
-    - task_3838_scratch_skips_shared_tmpfs at line 87
-  created_at: 2026-12-31T00:32:15.135425929Z
-  modified_at: 2026-12-31T00:32:15.135425929Z
+
+    - task_3838_scratch_skips_shared_tmpfs at line 87'
+  created_at: 2026-12-31 00:32:15.135425+00:00
+  modified_at: 2026-12-31 00:32:15.135425+00:00
   session_id: 01a2c91332b9
   harness_version: codex-cli 0.180.0
 - id: 01a2c994-16ba-70c3-aa77-a22d5790da2f
   author: aida-publication-done
   content: Implementer push 6e9ef21a9877 declared this spec complete for its scope; Done until it lands.
-  created_at: 2026-12-31T00:50:55.290195185Z
-  modified_at: 2026-12-31T00:50:55.290195185Z
+  created_at: 2026-12-31 00:50:55.290195+00:00
+  modified_at: 2026-12-31 00:50:55.290195+00:00
   session_id: 01a2c91332b9
 - id: 01a2c998-feec-7f02-8bae-32f35d13b774
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:f1d69dcf
+  content: '## Deferred review finding — finding-hash:f1d69dcf
+
 
     from-review:TASK-4438
+
     Reviewed sha: 6e9ef21a98770c5b1aabab06b05837777cf3ba70
 
-    TASK-4438.ac161d14 requires that “the count of files read is checked, so that an empty look can not pass.” aida-ci-guards/source_scan_tests.rs:19-27 counts top-level .rs paths before calling the scanner. With aida-testkit/tests present and containing only test_env.rs, both guards count one file, then source_scan.rs:28-34 and 211-217 skip it before reading. With clean other roots both tests pass despite zero reads in that root. A sole non-UTF-8 .rs file also passes when read_to_string fails. Conversely a root containing only nested readable Rust tests fails before the recursive scan. Count successful reads within each recursive scan and assert a positive count per visited root. Cover skipped-only, failed-read and nested-only roots for both checks. The reported empty-directory probe covers zero filenames only. The base CLI scanner already skips these inputs, but the new guard's read-count requirement is unmet.
-  created_at: 2026-12-31T00:56:16.876950825Z
-  modified_at: 2026-12-31T00:56:16.876950825Z
+
+    TASK-4438.ac161d14 requires that “the count of files read is checked, so that an empty look can not pass.” aida-ci-guards/source_scan_tests.rs:19-27 counts top-level .rs paths before calling the scanner. With aida-testkit/tests present and containing only test_env.rs, both guards count one file, then source_scan.rs:28-34 and 211-217 skip it before reading. With clean other roots both tests pass despite zero reads in that root. A sole non-UTF-8 .rs file also passes when read_to_string fails. Conversely a root containing only nested readable Rust tests fails before the recursive scan. Count successful reads within each recursive scan and assert a positive count per visited root. Cover skipped-only, failed-read and nested-only roots for both checks. The reported empty-directory probe covers zero filenames only. The base CLI scanner already skips these inputs, but the new guard''s read-count requirement is unmet.'
+  created_at: 2026-12-31 00:56:16.876950+00:00
+  modified_at: 2026-12-31 00:56:16.876950+00:00
   session_id: 01a2c9967174
 - id: 01a2c998-ffc9-7c73-a739-497af3580c7c
   author: joe
-  content: |-
-    ## Deferred review finding — finding-hash:752a6e0d
+  content: '## Deferred review finding — finding-hash:752a6e0d
+
 
     from-review:TASK-4438
+
     Reviewed sha: 6e9ef21a98770c5b1aabab06b05837777cf3ba70
 
-    Advisor follow-up for TASK-4438. aida show reports Done. If this lands as a partial Refs publication, restore In Progress before landing so BUG-2696 does not complete it from the earlier Done state.
-  created_at: 2026-12-31T00:56:17.097964058Z
-  modified_at: 2026-12-31T00:56:17.097964058Z
+
+    Advisor follow-up for TASK-4438. aida show reports Done. If this lands as a partial Refs publication, restore In Progress before landing so BUG-2696 does not complete it from the earlier Done state.'
+  created_at: 2026-12-31 00:56:17.097964+00:00
+  modified_at: 2026-12-31 00:56:17.097964+00:00
   session_id: 01a2c9967174
 - id: 01a2c999-5825-7d20-8144-6090e3f60e68
   author: aida-orchestrator
   content: 'Shelved by leases::shelve_spec_on_failure during reviewer: verdict:request-changes'
-  created_at: 2026-12-31T00:56:39.717200126Z
-  modified_at: 2026-12-31T00:56:39.717200126Z
+  created_at: 2026-12-31 00:56:39.717200+00:00
+  modified_at: 2026-12-31 00:56:39.717200+00:00
   session_id: 01a2c9967174
+- id: 01a2c999-f647-7ee3-b9b0-b496731d05bd
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `task-4438-scan-in-guards` at head `6e9ef21a98770c5b1aabab06b05837777cf3ba70`.'
+  created_at: 2026-12-31 00:57:20.199912+00:00
+  modified_at: 2026-12-31 00:57:20.199912+00:00
+  session_id: 01a2c91332b9
 - id: 01a2c99a-3a3c-7bb3-ab4c-b96629ba8e5d
   author: joe
   content: 'ADVISOR RULING 2026-12-30 on review 1 of PR 6800 (6e9ef21a): the finding is right for the old words of criterion 2 (a folder with only a skipped or unreadable file would pass). The aim was a moved, misspelled or emptied folder, and that is caught and was shown red. The scanners are moved here, not changed, so counting inside them does not belong in this change. Criterion 2 says this now. The head stays; one more independent review of the same head against the new words. With that all five criteria are met and the title stays (TASK-4438).'
-  created_at: 2026-12-31T00:57:37.020071786Z
-  modified_at: 2026-12-31T00:57:37.020071786Z
+  created_at: 2026-12-31 00:57:37.020071+00:00
+  modified_at: 2026-12-31 00:57:37.020071+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 - id: 01a2c99a-42bf-75f0-b363-81b9a3651be2
   author: joe
   content: 'Returned from NeedsAttention to In Progress via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: TASK-4438 PARTIAL. Round 1 reviewed all six files in landed tree 71890f869dae45d7208e29f88af232ba3e92d98c against main 27c000cd60767d86abbdc5860b2a5310bf72e121, with merge base 317585decfb8. The head is four commits behind. The findings concern the new guard and completion metadata, independent of intervening base changes. CI pending at review time. Source inspection and existing author evidence only.. No triage reason was given.'
-  created_at: 2026-12-31T00:57:39.775122451Z
-  modified_at: 2026-12-31T00:57:39.775122451Z
+  created_at: 2026-12-31 00:57:39.775122+00:00
+  modified_at: 2026-12-31 00:57:39.775122+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c8e0-671a-78c0-b780-4395ba06e857
   author: joe
-  timestamp: 2026-12-30T21:34:39.386388975Z
+  timestamp: 2026-12-30 21:34:39.386388+00:00
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: |
-      ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+    old_value: 'ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+
 
       ## Problem
+
       Two tests read the source text of all test code and refuse a change of the working folder without isolation, and a raw change of an environment variable. They need nothing of the program, but they live in the largest test program, whose build takes 8 to 25 minutes. So a mistake is seen only by a full CI run or a wide local run, not by the fast checks before a push.
 
+
       ## Acceptance
+
       - [ ] Both checks also run in the small guard crate, which every lane and the fast tier of CI run already.
+
       - [ ] They look at the same folders as today and find the same places; the count of files read is checked, so that an empty look can not pass.
+
       - [ ] Each check is red there for one inserted offence, and names file and line.
+
       - [ ] The text scanner exists once.
+
       - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
-    new_value: |
-      ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+
+      '
+    new_value: 'ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+
 
       ## Problem
+
       Two tests read the source text of all test code and refuse a change of the working folder without isolation, and a raw change of an environment variable. They need nothing of the program, but they live in the largest test program, whose build takes 8 to 25 minutes. So a mistake is seen only by a full CI run or a wide local run, not by the fast checks before a push.
 
+
       ## Acceptance
+
       - [ ] Both checks also run in the small guard crate, which every lane and the fast tier of CI run already.
+
       - [ ] They look at the same folders as today and find the same places; the count of files read is checked, so that an empty look can not pass.
+
       - [ ] Each check is red there for one inserted offence, and names file and line.
+
       - [ ] The scanner is moved, not copied: no further copy of it exists afterwards (the smaller one in aida-core stays as it is).
+
       - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
+
+      '
 - id: 01a2c8fc-1ff4-72f3-b4cf-6c1027c96f3f
   author: joe
-  timestamp: 2026-12-30T22:04:56.180824543Z
+  timestamp: 2026-12-30 22:04:56.180824+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -153,14 +199,14 @@ history:
     new_value: Approved
 - id: 01a2c914-0a8e-7c11-aba7-8579235ba28e
   author: aida-session-start
-  timestamp: 2026-12-30T22:31:03.566080470Z
+  timestamp: 2026-12-30 22:31:03.566080+00:00
   changes:
   - field_name: status
     old_value: Approved
     new_value: InProgress
 - id: 01a2c994-16ba-70c3-aa77-a21301f53b63
   author: aida-publication-done
-  timestamp: 2026-12-31T00:50:55.290192264Z
+  timestamp: 2026-12-31 00:50:55.290192+00:00
   session_id: 01a2c91332b9
   changes:
   - field_name: status
@@ -168,12 +214,12 @@ history:
     new_value: Done
 - id: 01a2c996-220a-7893-828d-f12205efb29f
   author: dirtlab
-  timestamp: 2026-12-31T00:53:09.258565186Z
+  timestamp: 2026-12-31 00:53:09.258565+00:00
   session_id: 01a2c91332b9
   changes: []
 - id: 01a2c999-5825-7d20-8144-6083da8892ea
   author: aida-orchestrator
-  timestamp: 2026-12-31T00:56:39.717196738Z
+  timestamp: 2026-12-31 00:56:39.717196+00:00
   session_id: 01a2c9967174
   changes:
   - field_name: status
@@ -181,38 +227,56 @@ history:
     new_value: NeedsAttention
 - id: 01a2c99a-32c2-7a20-837e-fb981553dff2
   author: joe
-  timestamp: 2026-12-31T00:57:35.682809448Z
+  timestamp: 2026-12-31 00:57:35.682809+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
   - field_name: description
-    old_value: |
-      ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+    old_value: 'ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+
 
       ## Problem
+
       Two tests read the source text of all test code and refuse a change of the working folder without isolation, and a raw change of an environment variable. They need nothing of the program, but they live in the largest test program, whose build takes 8 to 25 minutes. So a mistake is seen only by a full CI run or a wide local run, not by the fast checks before a push.
 
+
       ## Acceptance
+
       - [ ] Both checks also run in the small guard crate, which every lane and the fast tier of CI run already.
+
       - [ ] They look at the same folders as today and find the same places; the count of files read is checked, so that an empty look can not pass.
+
       - [ ] Each check is red there for one inserted offence, and names file and line.
+
       - [ ] The scanner is moved, not copied: no further copy of it exists afterwards (the smaller one in aida-core stays as it is).
+
       - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
-    new_value: |
-      ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+
+      '
+    new_value: 'ORIGIN (agent, 2026-12-30 14:35): one red in full CI on pull request 6752, found only after 25 minutes; idea of the advisor, the code read by product on main 9113063a.
+
 
       ## Problem
+
       Two tests read the source text of all test code and refuse a change of the working folder without isolation, and a raw change of an environment variable. They need nothing of the program, but they live in the largest test program, whose build takes 8 to 25 minutes. So a mistake is seen only by a full CI run or a wide local run, not by the fast checks before a push.
 
+
       ## Acceptance
+
       - [ ] Both checks also run in the small guard crate, which every lane and the fast tier of CI run already.
+
       - [ ] They look at the same folders as today and find the same places; each of these folders must exist and hold at least one Rust file directly in it (tests of aida-testkit may be absent, as on main), so that a moved, misspelled or emptied folder can not pass. What a scanner skips inside a folder stays as it is today.
+
       - [ ] Each check is red there for one inserted offence, and names file and line.
+
       - [ ] The scanner is moved, not copied: no further copy of it exists afterwards (the smaller one in aida-core stays as it is).
+
       - [ ] The guard crate gets no new dependency, and its test run takes at most 5 seconds longer.
+
+      '
 - id: 01a2c99a-42bf-75f0-b363-81a86e77c60f
   author: joe
-  timestamp: 2026-12-31T00:57:39.775105159Z
+  timestamp: 2026-12-31 00:57:39.775105+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
@@ -221,7 +285,7 @@ history:
     new_value: InProgress
 - id: 01a2c99a-4ada-7b63-9a59-4747670b648e
   author: joe
-  timestamp: 2026-12-31T00:57:41.850953776Z
+  timestamp: 2026-12-31 00:57:41.850953+00:00
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes:
