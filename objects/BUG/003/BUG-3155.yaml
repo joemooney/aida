@@ -16,7 +16,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T20:21:15.707957627Z
+modified_at: 2026-12-31T20:21:34.141979413Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -71,6 +71,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3155-no-result` at head `27f961dbf43776fba8682f4af9e03dfe34365576`.'
   created_at: 2026-12-31T20:20:49.914872089Z
   modified_at: 2026-12-31T20:20:49.914872089Z
+  session_id: 01a2cd163627
+- id: 01a2cdc3-d93d-7832-abe4-4a0934ad308d
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3155-no-result` at head `unavailable`.'
+  created_at: 2026-12-31T20:21:34.141970116Z
+  modified_at: 2026-12-31T20:21:34.141970116Z
   session_id: 01a2cd163627
 history:
 - id: 01a2cc2a-b15a-7da1-ae5e-5dab993b28aa
