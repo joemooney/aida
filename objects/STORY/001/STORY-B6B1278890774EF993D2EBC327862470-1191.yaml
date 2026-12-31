@@ -26,12 +26,12 @@ description: |
   Why: only then it is clear whose success ends the pause, and no job is lost through a typing mistake.
   DECISION (agent, 2026-12-30 21:50): the pause holds back only the watched failure, not `every`, `when` or a mark a guard sets itself.
   Why: a guard's own alarm must never wait because of an older, known failure.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T17:51:29.779757791Z
+modified_at: 2026-12-31T18:15:54.353480054Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -610,6 +610,12 @@ comments:
   modified_at: 2026-12-31T17:51:29.779757791Z
   session_id: 01a2ccf2e18f
   harness_version: codex-cli 0.167.0
+- id: 01a2cd50-ccf1-7e21-aa75-ccbbeb636ee5
+  author: aida-publication-done
+  content: Implementer push aa441271e8bb declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T18:15:54.353478904Z
+  modified_at: 2026-12-31T18:15:54.353478904Z
+  session_id: 01a2ccf2e18f
 history:
 - id: 01a2ca62-4918-7413-977a-dc830e98b7eb
   author: joe
@@ -781,6 +787,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cd50-ccf1-7e21-aa75-cca9b2d892cd
+  author: aida-publication-done
+  timestamp: 2026-12-31T18:15:54.353474902Z
+  session_id: 01a2ccf2e18f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
