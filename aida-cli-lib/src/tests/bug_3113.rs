@@ -227,7 +227,12 @@ fn bug_3113_links() {
             "is a link" => symlink(target, &path).unwrap(),
             _ => fs::hard_link(target, &path).unwrap(),
         }
-        let line = format!("  `.gitignore` {what} and is not written");
+        // trace:BUG-3134 | ai:codex
+        let line = if what == "is a link" {
+            "  `.gitignore` is a link and git does not read it; put a regular file in its place, with the line .aida/*"
+        } else {
+            "  `.gitignore` has a second name and is not written; add the line .aida/* to it by hand"
+        };
         for (args, secs) in [
             ("scaffold apply --dry-run", 10),
             ("scaffold apply --force", 300),
@@ -239,7 +244,7 @@ fn bug_3113_links() {
                 .recv_timeout(std::time::Duration::from_secs(secs))
                 .unwrap();
             assert_eq!(out.matches(".gitignore").count(), 1, "{out}");
-            assert!(out.contains(&line), "{out}");
+            assert!(out.contains(line), "{out}");
         }
         assert_eq!(fs::read_to_string(&outside).unwrap(), OLD);
     }
@@ -340,4 +345,29 @@ fn bug_3113_git_does_not_answer() {
     let mut expected = commands.to_vec();
     expected.sort();
     assert_eq!(done, expected, "one waits or failed, see above");
+}
+
+// trace:BUG-3134 | ai:codex
+#[test]
+fn bug_3134_k_other_messages() {
+    let (_home, root) = project();
+    let rule = super::Rule {
+        missing: 4,
+        exception: false,
+    };
+    let path = root.join(".gitignore");
+    fs::remove_file(&path).unwrap();
+    fs::create_dir(&path).unwrap();
+    let message = |dir: &Path, reason: &str| {
+        assert_eq!(
+            super::plan(dir, &rule).unwrap_err(),
+            format!("`.gitignore` {reason} and is not written; add the line .aida/* to it by hand")
+        );
+    };
+    message(&root, "is no regular file");
+    fs::remove_dir(&path).unwrap();
+    fs::write(&path, OLD).unwrap();
+    fs::hard_link(&path, root.join("second")).unwrap();
+    message(&root, "has a second name");
+    message(&root.join("x".repeat(300)), "cannot be read");
 }
