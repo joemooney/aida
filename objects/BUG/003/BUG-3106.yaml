@@ -31,8 +31,12 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T19:10:43.336454202Z
-modified_at: 2026-12-31T13:12:58.796572553Z
+modified_at: 2026-12-31T13:20:04.466227688Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:9d69bb1d
+- deferred-comment:finding-hash:dc0d33ce
+- deferred-comment:finding-hash:dc41da2f
 relationships:
 - rel_type:
     custom: implemented-by
@@ -224,6 +228,42 @@ comments:
   created_at: 2026-12-31T13:12:58.796567987Z
   modified_at: 2026-12-31T13:12:58.796567987Z
   session_id: 01a2cb1a06cd
+- id: 01a2cc41-f439-7520-bbcb-afa1a95e814d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:9d69bb1d
+
+    from-review:BUG-3106
+    Reviewed sha: e0a018d3ffdba41a19fd02349ef593c21d1baa32
+
+    BUG-3106 — The advisor requires “A file or folder that can not be read, or a ledger that holds a head but can not be parsed: today's full read for this pass, with one line that says why.” In the two-PR fixture remove the legacy spec files and deny read permission on by-spec while leaving the parent and change ledgers readable. recorded_keys at gate/ledger/project.rs:47–74 flattens the directory error. With only change keys, head_keys at 322–349 never visits by-spec. The pass emits no fallback line. The test at review_watch.rs:6064 retains legacy spec keys, masking this case. Propagate enumeration errors to approval_keys.
+  created_at: 2026-12-31T13:20:04.153655635Z
+  modified_at: 2026-12-31T13:20:04.153655635Z
+  session_id: 01a2cc3f47e2
+- id: 01a2cc41-f4d8-7253-b09b-151c5e0faa6a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc41da2f
+
+    from-review:BUG-3106
+    Reviewed sha: e0a018d3ffdba41a19fd02349ef593c21d1baa32
+
+    BUG-3106 — The same advisor fallback requirement covers a ledger holding a head that cannot be parsed. Append a torn JSON line containing the open head to by-spec/BUG-8.jsonl in the new fixture. gate/ledger/project.rs:339–345 selects the spec but parses only change ledgers. store::read_unbound skips the bad line, and the pass omits the required full read and diagnostic. The torn-file test covers PR-900.jsonl only.
+  created_at: 2026-12-31T13:20:04.312292476Z
+  modified_at: 2026-12-31T13:20:04.312292476Z
+  session_id: 01a2cc3f47e2
+- id: 01a2cc41-f572-7243-a4f3-7cd3e4dadbf5
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:dc0d33ce
+
+    from-review:BUG-3106
+    Reviewed sha: e0a018d3ffdba41a19fd02349ef593c21d1baa32
+
+    BUG-3106 — The advisor should return BUG-3106 to in-progress before a partial landing. aida show reports Done from the earlier publication, so even a Refs commit can complete it under BUG-2696.
+  created_at: 2026-12-31T13:20:04.466224178Z
+  modified_at: 2026-12-31T13:20:04.466224178Z
+  session_id: 01a2cc3f47e2
 history:
 - id: 01a2c33a-2434-7d82-859c-5f2193cbb83c
   author: joe
