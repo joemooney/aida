@@ -253,3 +253,132 @@ pub(crate) fn add_aida_gitignore_entries(
     }
     Ok(wrote)
 }
+
+// trace:BUG-3113 | ai:claude
+pub(crate) fn project_git(root: &std::path::Path) -> Option<std::process::Command> {
+    if !root.join(".aida/config.toml").is_file() {
+        return None;
+    }
+    let mut git = aida_core::git_ops::host_fetch_git_command(root);
+    crate::worktree_gc::scrub_inherited_git_env(&mut git);
+    git.args(["--no-optional-locks", "-c", "core.fsmonitor=false"]);
+    (git.get_program() != "sh").then_some(git)
+}
+
+/// Git's answer for AIDA's local files: how many it would not ignore, and
+/// whether a `!` line of the user decides one of them.
+#[derive(PartialEq)]
+pub(crate) struct Rule {
+    pub(crate) missing: usize,
+    pub(crate) exception: bool,
+}
+
+pub(crate) fn rule(root: &std::path::Path) -> Option<Rule> {
+    use crate::bounded_process::{command_output_with_timeout_detail, BoundedCommandOutput};
+    use std::io::{Seek, Write};
+    const PATHS: &[u8] =
+        b".aida/paused.json\0.aida/agents.toml\0.aida/cache-db/x\0.aida/cache.db\0";
+    let mut git = project_git(root)?;
+    // Git would open a pipe here and wait for ever; a link it does not follow.
+    if std::fs::symlink_metadata(root.join(".gitignore"))
+        .is_ok_and(|m| !m.is_file() && !m.is_symlink())
+    {
+        return Some(Rule {
+            missing: 4,
+            exception: false,
+        });
+    }
+    let mut paths = tempfile::tempfile().ok()?;
+    paths.write_all(PATHS).ok()?;
+    paths.rewind().ok()?;
+    git.args("check-ignore -v --no-index --non-matching -z --stdin".split(' '))
+        .stdin(paths);
+    let limit = std::time::Duration::from_secs(10);
+    let out = match command_output_with_timeout_detail(git, limit) {
+        BoundedCommandOutput::Completed(out) => out,
+        BoundedCommandOutput::SpawnFailed => return None,
+        BoundedCommandOutput::TimedOut => {
+            eprintln!("git did not answer; the rule for .aida was not checked");
+            return None;
+        }
+    };
+    let fields: Vec<_> = out.stdout.split(|&b| b == 0).collect();
+    // Four records of source, line, pattern and path, then the final NUL.
+    if !matches!(out.status.code(), Some(0 | 1)) || fields.len() != 17 {
+        return None;
+    }
+    let patterns = || fields.iter().skip(2).step_by(4).take(4);
+    Some(Rule {
+        missing: patterns().filter(|p| p.is_empty()).count(),
+        exception: patterns().any(|p| p.starts_with(b"!")),
+    })
+}
+
+/// Looks at `.gitignore` without opening it. `Ok(true)`: it is to be created.
+pub(crate) fn plan(root: &std::path::Path, rule: &Rule) -> std::result::Result<bool, String> {
+    use std::os::unix::fs::MetadataExt;
+    let (create, what) = match std::fs::symlink_metadata(root.join(".gitignore")) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => (true, None),
+        Ok(m) if m.is_symlink() => (false, Some("is a link")),
+        Ok(m) if !m.is_file() => (false, Some("is no regular file")),
+        Ok(m) if m.nlink() > 1 => (false, Some("has a second name")),
+        Ok(_) => (false, None),
+        Err(_) => (false, Some("cannot be read")),
+    };
+    if let Some(what) = what {
+        return Err(format!(
+            "`.gitignore` {what} and is not written; add the line .aida/* to it by hand"
+        ));
+    }
+    if rule.exception {
+        return Err("`.gitignore` is not written: the block would override your \"!\" line for .aida; add the lines .aida/* and !.aida/config.toml by hand above it".into());
+    }
+    Ok(create)
+}
+
+/// What to do about a missing rule, for doctor and a repeated init.
+pub(crate) fn missing_advice(root: &std::path::Path) -> Option<String> {
+    let rule = rule(root).filter(|r| r.missing > 0)?;
+    plan(root, &rule)
+        .err()
+        .or(Some("Run: aida scaffold apply".into()))
+}
+
+/// Appends the first init's file in bytes: an existing file is never read
+/// whole, and a link or a second name found after opening is not written.
+pub(crate) fn append_rule(root: &std::path::Path, create: bool) -> std::io::Result<()> {
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+    let scratch = tempfile::tempdir()?;
+    add_aida_gitignore_entries(scratch.path(), ".aida-store").map_err(std::io::Error::other)?;
+    let block = std::fs::read(scratch.path().join(".gitignore"))?;
+    let mut file = std::fs::OpenOptions::new()
+        .read(true)
+        .append(true)
+        .create_new(create)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(root.join(".gitignore"))?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || meta.nlink() != 1 {
+        return Err(std::io::Error::other("it changed when opened"));
+    }
+    let mut last = [b'\n'];
+    if meta.len() > 0 {
+        file.seek(SeekFrom::End(-1))?;
+        file.read_exact(&mut last)?;
+    }
+    if last != [b'\n'] {
+        file.write_all(b"\n")?;
+    }
+    file.write_all(&block)
+}
+
+pub(crate) fn hint_missing_rule(root: &std::path::Path) {
+    if let Some(advice) = missing_advice(root) {
+        eprintln!(".gitignore lacks the rule for .aida. {advice}");
+    }
+}
+
+#[cfg(test)]
+#[path = "tests/bug_3113.rs"]
+mod tests;
