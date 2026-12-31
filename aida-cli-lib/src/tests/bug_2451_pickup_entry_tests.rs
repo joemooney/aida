@@ -2691,6 +2691,39 @@ mod story_4658 {
         let p = Project::new(Some(PAUSED));
         p.tree(&p.lane(), "bug-2451");
         refused(p.run("session", "BUG-2451", &["--branch-style", "date"]));
+        drop(p);
+        let mut p = Project::new(None);
+        let base = format!("bug-2451-{}", chrono::Local::now().format("%Y-%m-%d"));
+        git_ok(&p.fx.main, &["branch", &base]);
+        for n in 2..=10 {
+            git_ok(&p.fx.main, &["branch", &format!("{base}-{n}")]);
+        }
+        git_ok(&p.fx.main, &["branch", "custom"]);
+        p.forge("printf '42\\twork (BUG-2451)\\thttps://example.invalid/42\\tcustom\\tmain\\n'");
+        let log = p.fx.root.join("branches");
+        crate::test_exec::write_executable(
+            &p.fx.root.join("git"),
+            format!(
+                "#!/bin/sh\necho \"$@\" >> '{}'\nexec /usr/bin/git \"$@\"\n",
+                log.display()
+            ),
+        );
+        let env = aida_core::exec_context::Environment::capture();
+        p._ambient.set_key(
+            "PATH",
+            format!("{}:{}", p.fx.root.display(), env.var("PATH").unwrap()),
+        );
+        p.run("session", "BUG-2451", &["--branch-style", "date"])
+            .unwrap();
+        p.leased("custom");
+        let calls = fs::read_to_string(&p.calls).unwrap();
+        assert_eq!(
+            calls.lines().filter(|s| s.starts_with("pr list ")).count(),
+            4
+        );
+        let branches = fs::read_to_string(log).unwrap();
+        let probe = "rev-parse --verify --quiet refs/heads/";
+        assert_eq!(branches.matches(probe).count(), 2, "{branches}");
     }
 
     impl Project {
@@ -2807,6 +2840,12 @@ mod story_4658 {
             self.next_head_excluding(&[])
         }
         fn next_head_excluding(&mut self, excluded: &[String]) -> Option<String> {
+            if self.child {
+                return ["BUG-2451", "BUG-2452"]
+                    .into_iter()
+                    .map(String::from)
+                    .find(|id| !excluded.contains(id));
+            }
             let mut omit = excluded.to_vec();
             omit.extend(self.ran.clone());
             if self.batch {
@@ -2835,15 +2874,13 @@ mod story_4658 {
                 "repeated {spec}"
             );
             self.seen.push(spec.into());
-            if self.child && self.seen.len() == 1 {
+            if self.child {
                 let result = self.p.drain(spec, true);
-                assert!(result.pause_reason().is_some(), "{result:?}");
-                fs::remove_file(&self.p.file).unwrap();
-                return result;
+                assert_eq!(result.exit_code, 0, "{result:?}");
+                let path = self.p.fx.root.join("sidecar");
+                return crate::drain_batch::read_pipelined_child_result_sidecar(&path).unwrap();
             }
-            if self.open.as_deref() == Some(spec)
-                || ((self.child || self.lift) && self.seen.len() > 1)
-            {
+            if self.open.as_deref() == Some(spec) || (self.lift && self.seen.len() > 1) {
                 self.p.admit(spec, false).unwrap();
                 self.ran.push(spec.into());
                 return OrchestrationResult::ok();
@@ -2902,7 +2939,7 @@ mod story_4658 {
             );
             assert!(
                 stderr.trim_end().ends_with(
-                    "3 new changes wait for the end of the pause (since yesterday, by Sam)"
+                    "3 new changes wait for the end of the pause on this computer (since yesterday, by Sam)"
                 ),
                 "{stderr}"
             );
@@ -2918,7 +2955,7 @@ mod story_4658 {
         assert!(round.ran.is_empty());
         assert_eq!(
             result.paused.line(),
-            "3 new changes wait for the end of the pause (since yesterday, by Sam)"
+            "3 new changes wait for the end of the pause on this computer (since yesterday, by Sam)"
         );
         let mut obj = serde_json::Map::new();
         result.paused.add_json(&mut obj);
@@ -2985,34 +3022,188 @@ mod story_4658 {
         assert_eq!(round.ran, ["BUG-2452"]);
     }
 
+    // trace:STORY-4658 | ai:codex
+    #[test]
+    fn story_4658_sender() {
+        let env = aida_core::exec_context::Environment::capture();
+        let Ok(input) = env.var("AIDA_TEST_PICKUP_ARGS") else {
+            return;
+        };
+        let mut lines = input.lines();
+        let mode = lines.next().unwrap();
+        let storage = crate::Storage::new(".aida-store");
+        if mode == "replace" {
+            let mut row = storage.queue_list(OWNER, true).unwrap().remove(0);
+            row.position += 500;
+            row.note = Some("moved".into());
+            storage.queue_add(row.clone()).unwrap();
+            fs::write(".aida/replacement", serde_json::to_vec(&row).unwrap()).unwrap();
+            let store = storage.load().unwrap();
+            let req = store.get_requirement_by_spec_id("BUG-2451").unwrap();
+            storage
+                .update_spec_atomically(req, |r| {
+                    r.status = aida_core::RequirementStatus::InProgress;
+                    r.modified_at = chrono::Utc::now();
+                    r.title = "independent pickup".into();
+                })
+                .unwrap();
+        }
+        if matches!(mode, "pause" | "replace") {
+            fs::write(".aida/paused.json", PAUSED).unwrap();
+        }
+        use clap::Parser;
+        let args = crate::queue_cmd::QueueArgs::try_parse_from(lines.chain(["--no-pull"])).unwrap();
+        let _disk = crate::machine_readiness::test_lane_available_bytes(u64::MAX);
+        let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+        if let Err(e) =
+            crate::queue_cmd::handle_queue_command(&args.inner, &storage, storage.path())
+        {
+            eprintln!("{e:#}");
+            std::process::exit(crate::exit_code_for_error(&e));
+        }
+    }
+
+    const OWNER: &str = "role:implementer";
+    impl Project {
+        fn rows(&self) -> Vec<aida_core::QueueEntry> {
+            self.storage.queue_list(OWNER, true).unwrap()
+        }
+        fn child(mode: &str, plan: bool) -> (Self, crate::kernel::test_aida_exe::Guard) {
+            let mut p = Project::new(None);
+            p.queue(2);
+            let rows = p.storage.queue_list(HERMETIC_TEST_USER, true).unwrap();
+            let id = rows[0].requirement_id;
+            p.storage.queue_remove(HERMETIC_TEST_USER, &id).unwrap();
+            drop(p._ambient);
+            p._ambient = AmbientGuard::hermetic_with_seat(&p.fx.main, "advisor", &["implementer"]);
+            p._ambient.set_key("AIDA_TEST_GH_BINARY", &p.gh);
+            if plan {
+                p._ambient.set_key("AIDA_WITH_PLAN", "1");
+            }
+            let exe = p.fx.root.join("pickup");
+            let bin = crate::aida_bin::current_executable_path().unwrap();
+            let main = p.fx.main.display();
+            let script = format!(
+                r#"#!/bin/sh
+cd '{main}'
+export AIDA_TEST_PICKUP_ARGS="$(printf '%s\n' '{mode}' "$@")"
+exec '{}' story_4658_sender --nocapture
+"#,
+                bin.display()
+            );
+            crate::test_exec::write_executable(&exe, script);
+            let agent = p.fx.root.join("claude");
+            let pause = if mode == "late" {
+                format!("echo '{PAUSED}' > '{}'", p.file.display())
+            } else {
+                String::new()
+            };
+            let body = format!("touch '{}/ran'\n{pause}\nexit 45", p.fx.main.display());
+            crate::test_exec::write_executable(&agent, format!("#!/bin/sh\n{body}\n"));
+            let env = aida_core::exec_context::Environment::capture();
+            let path = env.var("PATH").unwrap();
+            p._ambient
+                .set_key("PATH", format!("{}:{path}", p.fx.root.display()));
+            p._ambient.set_key("AIDA_RETRY_TRANSIENT", "0");
+            (p, crate::kernel::test_aida_exe::set(exe))
+        }
+    }
+
     #[test]
     fn story_4658_child() {
+        late_pause("replace");
+    }
+
+    #[test]
+    fn story_4658_rollback() {
+        late_pause("pause");
+    }
+
+    fn late_pause(mode: &str) {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+
+        let (p, _exe) = Project::child(mode, false);
+        let result = p.drain("BUG-2451", true);
+        assert_eq!(result.exit_code, 0, "{result:?}");
+        assert!(result.pause_reason().is_some());
+        let rows = p.rows();
+        let store = p.storage.load().unwrap();
+        let req = store.get_requirement_by_spec_id("BUG-2451").unwrap();
+        if mode == "pause" {
+            assert!(rows.is_empty());
+            assert_eq!(req.status, aida_core::RequirementStatus::Approved);
+        } else {
+            assert_eq!(rows.len(), 1);
+            assert_eq!(
+                serde_json::to_vec(&rows[0]).unwrap(),
+                fs::read(p.fx.main.join(".aida/replacement")).unwrap()
+            );
+            assert_eq!(req.status, aida_core::RequirementStatus::InProgress);
+            assert_eq!(req.title, "independent pickup");
+        }
+        assert!(req.failure_reason.is_none());
+    }
+
+    #[test]
+    fn story_4658_agent_exit() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for mode in ["agent", "late"] {
+            let (p, _exe) = Project::child(mode, false);
+            let result = p.drain("BUG-2451", true);
+            assert!(p.fx.main.join("ran").exists(), "{result:?}");
+            assert_eq!(result.failed_phase, Some(ac::Phase::Implementer));
+            assert_eq!(p.rows().len(), 1);
+            assert_eq!(result.failure.unwrap().kind, ac::FailureKind::NoPr);
+            let store = p.storage.load().unwrap();
+            let req = store.get_requirement_by_spec_id("BUG-2451").unwrap();
+            assert_eq!(req.status, aida_core::RequirementStatus::NeedsAttention);
+        }
+    }
+
+    #[test]
+    fn story_4658_plan_child() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let (p, _exe) = Project::child("agent", true);
+        let failure = p.drain("BUG-2451", true);
+        assert!(p.fx.main.join("ran").exists());
+        assert_eq!(failure.failed_phase, Some(ac::Phase::Implementer));
+        assert_eq!(p.rows().len(), 1);
+        drop(p);
+        let (mut p, _exe) = Project::child("pause", true);
+        let path = p.fx.root.join("sidecar");
+        p._ambient.set_key("AIDA_PIPELINED_RESULT_PATH", &path);
+        let mut round = p.round(true);
+        round.child = true;
+        let result = drive(&mut round);
+        assert_eq!(result.paused.ids, ["BUG-2451", "BUG-2452"]);
+        assert!(result.paused.line().starts_with("2 new changes wait"));
+        assert!(p.rows().is_empty());
+    }
+
+    #[test]
+    fn story_4658_claim() {
         if crate::test_env::run_path_isolated_test() {
             return;
         }
         let p = Project::new(None);
-        p.queue(2);
-        let before = p.snapshot();
-        let fake = p.fx.root.join("child");
-        crate::test_exec::write_executable(
-            &fake,
-            format!(
-                "#!/bin/sh\necho '{}' > '{}'\nexit 45\n",
-                PAUSED,
-                p.file.display()
-            ),
-        );
-        let _exe = crate::kernel::test_aida_exe::set(fake);
-        let mut round = p.round(true);
-        round.child = true;
-        let result = drive(&mut round);
-        assert_eq!(result.paused.ids, ["BUG-2451"]);
-        assert_eq!(round.ran, ["BUG-2452"]);
-        assert_eq!(p.snapshot().0, before.0);
-        for req in p.storage.load().unwrap().requirements {
-            assert_eq!(req.status, aida_core::RequirementStatus::Approved);
-            assert!(req.failure_reason.is_none());
-        }
+        use super::super::orphan_reentry_tests as orphan;
+        let mut lease = orphan::orphaned_worktree(&p.fx.main, "BUG-2451");
+        lease.claim_verb = true;
+        lease.worktree_path = p.fx.main.clone();
+        orphan::write_lease(&p.fx.main, &lease);
+        fs::write(&p.file, PAUSED).unwrap();
+        refused(crate::project_pause::check_start(
+            "BUG-2451",
+            None,
+            (Some("other"), None),
+            None,
+        ));
     }
 
     #[test]
@@ -3334,7 +3525,10 @@ mod story_4658 {
         }
         let p = Project::new(Some("broken"));
         let error = refused(p.work());
-        assert!(error.contains(p.file.to_str().unwrap()), "{error}");
+        assert!(
+            error.contains(".aida/paused.json") && !error.contains(p.fx.main.to_str().unwrap()),
+            "{error}"
+        );
     }
 
     #[test]
@@ -3648,8 +3842,8 @@ mod story_4658 {
         }
     }
 
-    fn pause_message(p: &Project, pause: &str) -> String {
-        let file = p.file.display();
+    fn pause_message(_p: &Project, pause: &str) -> String {
+        let file = ".aida/paused.json";
         let reason = match pause {
             PAUSED => "since yesterday by Sam".to_owned(),
             _ => format!("because {file} cannot be read (expected value at line 1 column 1)"),
@@ -3711,6 +3905,10 @@ mod story_4658 {
                 let error = p
                     .run(door, id, &[flag, p.lane().to_str().unwrap()])
                     .unwrap_err();
+                if door == "session" && spelling == "uuid" {
+                    assert_eq!(crate::exit_code_for_error(&error), 45, "{error:#}");
+                    continue;
+                }
                 let expected = match spelling {
                     "uuid" => "already exists — pick a different --path",
                     _ => "all 1 candidate branch names are taken (slug `bug-2451`)",
@@ -3839,7 +4037,7 @@ mod story_4658 {
             return;
         }
         for lease in [false, true] {
-            let p = Project::new(Some(PAUSED));
+            let p = Project::new(None);
             if lease {
                 super::super::orphan_reentry_tests::orphaned_worktree(&p.fx.main, "BUG-2451");
                 fs::write(&p.calls, "").unwrap();
@@ -3847,8 +4045,9 @@ mod story_4658 {
                 p.tree(&p.lane(), "bug-2451");
             }
             p.forge("echo unavailable >&2; exit 1");
+            fs::write(&p.file, PAUSED).unwrap();
             let branch = lease.then_some("other");
-            crate::project_pause::check_start("BUG-2451", None, (branch, None)).unwrap();
+            crate::project_pause::check_start("BUG-2451", None, (branch, None), None).unwrap();
             assert!(fs::read_to_string(&p.calls).unwrap_or_default().is_empty());
         }
     }

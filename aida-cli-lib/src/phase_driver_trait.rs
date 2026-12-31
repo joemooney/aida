@@ -654,7 +654,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             // recover and no replacement launch to spend.
             // trace:BUG-2684 | ai:claude
             // trace:STORY-4658 | ai:codex
-            if status.code() == Some(45) {
+            if crate::project_pause::refused(status, &self.project_root, &session_uuid) {
                 return Err(auto_complete::PhaseFailure::of(
                     auto_complete::FailureKind::ProjectPaused,
                     crate::project_pause::for_pickup().detail(),

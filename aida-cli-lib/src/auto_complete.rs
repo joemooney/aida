@@ -1569,7 +1569,7 @@ impl PausedChanges {
         let noun = if n == 1 { "change" } else { "changes" };
         let verb = if n == 1 { "waits" } else { "wait" };
         format!(
-            "{n} new {noun} {verb} for the end of the pause ({})",
+            "{n} new {noun} {verb} for the end of the pause on this computer ({})",
             self.reason
         )
     }

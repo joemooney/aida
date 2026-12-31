@@ -21,14 +21,15 @@ use crate::{
     ORCHESTRATED_LEASE_RECEIPT_ENV,
 };
 use crate::{
-    aida_exe_path, auto_complete, auto_complete_queue_add_args, ci_gate, complexity_calibration,
-    drain_state, effort_calibration, find_orchestrated_lease, first_run_id_from_gh_json,
-    git_capture, headless_log_path_for_session, parse_boolish, phase1_status_bump, presence,
+    auto_complete, auto_complete_queue_add_args, ci_gate, complexity_calibration, drain_state,
+    effort_calibration, find_orchestrated_lease, first_run_id_from_gh_json, git_capture,
+    headless_log_path_for_session, parse_boolish, phase1_status_bump, presence, queue_cmd,
     read_drain_config, read_headless_log_for_session, resolve_gh_binary, reviewer_summary, session,
     spec_matches, vendor_activity,
 };
 use aida_core::{Requirement, RequirementStatus, RequirementType, RequirementsStore, Storage};
-use anyhow::{Context, Result};
+use anyhow::Result;
+use clap::Parser;
 use colored::Colorize;
 use std::io::IsTerminal;
 
@@ -85,7 +86,7 @@ pub(crate) fn scope_has_in_flight_work(
 // trace:BUG-2600 | ai:codex
 #[derive(Debug)]
 pub(crate) struct Phase1Admission {
-    pub(crate) added: Option<(String, uuid::Uuid)>,
+    pub(crate) added: Option<aida_core::QueueEntry>,
     project_root: std::path::PathBuf,
     spec: String,
 }
@@ -104,7 +105,7 @@ pub(crate) fn ensure_queued_for_implementer(
 ) -> Result<Phase1Admission> {
     // trace:TASK-3799 | ai:codex — refuse before even an implicit queue row.
     // trace:STORY-4658 | ai:codex
-    crate::project_pause::check_start(spec, Some("implementer"), (branch, None))?;
+    crate::project_pause::check_start(spec, Some("implementer"), (branch, None), None)?;
     if !resumed {
         crate::wip_limit::admit_phase1(project_root, storage, spec, over_wip)?;
     }
@@ -137,20 +138,18 @@ pub(crate) fn ensure_queued_for_implementer(
         crate::queue_role_fallback::session_role_env().as_deref(),
     )
     .unwrap_or_else(|| crate::current_user_id(None));
-    let existed = owner != user_id
-        && storage
-            .queue_list(&owner, false)?
-            .iter()
-            .any(|e| e.requirement_id == req.id);
-    let exe = aida_exe_path();
-    let status = std::process::Command::new(exe)
-        .args(auto_complete_queue_add_args(spec))
-        .status_retrying_etxtbsy()
-        .context("failed to run `aida queue add`")?;
-    if !status.success() {
-        anyhow::bail!("`aida queue add {spec} --for implementer --no-scope` failed");
+    // trace:STORY-4658 | ai:codex — run the same queue command under the
+    // reentrant writer lock so the receipt cannot name somebody else's upsert.
+    let _hold = aida_core::db::hold_store_write(storage.path())?;
+    let row = || -> Result<_> {
+        let rows = storage.queue_list(&owner, true)?;
+        Ok(rows.into_iter().find(|e| e.requirement_id == req.id))
+    };
+    if row()?.is_none() {
+        let command = queue_cmd::QueueArgs::try_parse_from(auto_complete_queue_add_args(spec))?;
+        queue_cmd::handle_queue_command(&command.inner, storage, storage.path())?;
+        admission.added = row()?;
     }
-    admission.added = (!existed).then_some((owner, req.id));
     Ok(admission)
 }
 
@@ -178,7 +177,7 @@ pub(crate) fn prepare_registered_auto_complete_phase1(
     resumed: bool,
     over_wip: bool,
     admission: Option<Phase1Admission>,
-) -> Result<Option<(String, RequirementStatus)>> {
+) -> Result<Option<(String, RequirementStatus, chrono::DateTime<chrono::Utc>)>> {
     // trace:TASK-3799 | ai:codex — direct phase entry must not bypass admission.
     // trace:BUG-2600 | ai:codex — reuse the pre-queue admission for this member.
     if let Some(admission) = admission {
@@ -188,7 +187,7 @@ pub(crate) fn prepare_registered_auto_complete_phase1(
         );
     } else {
         // trace:STORY-4658 | ai:codex
-        crate::project_pause::check_start(spec, Some("implementer"), (None, None))?;
+        crate::project_pause::check_start(spec, Some("implementer"), (None, None), None)?;
         if !resumed {
             crate::wip_limit::admit_phase1(project_root, storage, spec, over_wip)?;
         }
@@ -209,7 +208,7 @@ pub(crate) fn prepare_registered_auto_complete_phase1(
 pub(crate) fn prepare_auto_complete_phase1_status(
     storage: &Storage,
     spec: &str,
-) -> Result<Option<(String, RequirementStatus)>> {
+) -> Result<Option<(String, RequirementStatus, chrono::DateTime<chrono::Utc>)>> {
     let store = storage.load()?;
     let req = store
         .requirements
@@ -235,7 +234,7 @@ pub(crate) fn prepare_auto_complete_phase1_status(
             prior = Some(before);
         }
     })?;
-    Ok(prior.map(|p| (display_id, p)))
+    Ok(prior.map(|p| (display_id, p, now)))
 }
 
 pub(crate) fn resolve_lifecycle_skip(

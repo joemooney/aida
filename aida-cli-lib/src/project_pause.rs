@@ -36,8 +36,7 @@ pub(crate) fn read(main_root: &Path) -> State {
     match load(&path) {
         Ok(state) => state,
         Err(error) => State::Unreadable(format!(
-            "because {} cannot be read ({error})",
-            path.display()
+            "because .aida/paused.json cannot be read ({error})"
         )),
     }
 }
@@ -110,7 +109,14 @@ impl State {
             "{spec} was not started: this project is paused on this computer {reason}. Work under way goes on. The change keeps its status and its place in the queue. Other computers are not affected."
         );
         if let Err(error) = open {
-            message.push_str(&format!(" {error:#}"));
+            let why = format!("{error:#}");
+            let fallback = "The forge could not be asked.";
+            let reason = if why.contains(['/', '\n', '\r']) {
+                fallback
+            } else {
+                &why
+            };
+            message.push_str(&format!(" {reason}"));
         }
         Err(ProjectPaused(message, self.detail()).into())
     }
@@ -138,7 +144,7 @@ fn local((root, spec, branch, path): Target<'_>, matches: fn(&str, &str) -> bool
     let slug = crate::slugify(spec);
     crate::list_leases(root)
         .iter()
-        .any(|l| matches(&l.scope, spec) && l.worktree_path.is_dir())
+        .any(|l| !l.claim_verb && matches(&l.scope, spec) && l.worktree_path.is_dir())
         || path
             .map(Path::to_owned)
             .or_else(|| crate::session_start::pickup_worktree_path(root, &slug).ok())
@@ -151,6 +157,7 @@ pub(crate) fn check_start(
     spec: &str,
     role: Option<&str>,
     (branch, path): (Option<&str>, Option<&Path>),
+    observed: Option<Result<bool>>,
 ) -> Result<()> {
     let role = role.unwrap_or_else(|| crate::agent_launch::agent_new_scope_role(spec));
     if !crate::kernel::canonical_role_name(role).eq_ignore_ascii_case("implementer")
@@ -183,5 +190,28 @@ pub(crate) fn check_start(
     if spec != id && local((&*root, spec, branch, path), str::eq_ignore_ascii_case) {
         return Ok(());
     }
+    if let Some(open) = observed {
+        return state.admit_scope(target, open, str::eq_ignore_ascii_case);
+    }
     state.check_impl(target)
+}
+
+// trace:STORY-4658 | ai:codex — discovery's best-effort readers discard I/O errors.
+pub(crate) fn refused(status: &std::process::ExitStatus, root: &Path, session: &str) -> bool {
+    let absent = || -> Result<()> {
+        let receipt = crate::orchestrated_lease_receipt_path(root, session);
+        ensure!(!receipt.try_exists()?);
+        let dir = crate::leases_dir(root);
+        if dir.try_exists()? {
+            for entry in std::fs::read_dir(dir)? {
+                let path = entry?.path();
+                if path.to_string_lossy().ends_with(".manifest.toml") {
+                    let m = crate::session_manifest::load(&path)?;
+                    ensure!(m.claude_session_id.as_deref() != Some(session));
+                }
+            }
+        }
+        Ok(())
+    };
+    status.code() == Some(45) && absent().is_ok()
 }

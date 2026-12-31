@@ -199,24 +199,6 @@ pub(crate) fn handle_session_command(cmd: &SessionCommand) -> Result<()> {
                 None
             };
             let start = || {
-                // trace:STORY-4658 | ai:codex
-                let dated = if branch.is_none() && branch_style == "date" {
-                    Some(crate::session_start::resolve_session_branch(
-                        &crate::find_main_worktree_root()?,
-                        &crate::slugify(owns),
-                        branch_style,
-                    )?)
-                } else {
-                    None
-                };
-                crate::project_pause::check_start(
-                    owns,
-                    role.as_deref(),
-                    (
-                        branch.as_deref().or(dated.as_deref()),
-                        path.as_deref().map(std::path::Path::new),
-                    ),
-                )?;
                 session_start(
                     owns,
                     branch.as_deref(),
@@ -5543,6 +5525,7 @@ fn prepare_agent_launch_attempt_inner(
                 &spec,
                 role.as_deref(),
                 (lane_branch.branch.as_deref(), requested_cwd.as_deref()),
+                None,
             )?;
             // Validate the requested name before creating resources.
             // trace:BUG-2188 | ai:codex

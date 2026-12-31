@@ -1088,6 +1088,8 @@ fn direct_creator_pid() -> Option<u32> {
 // trace:BUG-2223 TASK-2823 | ai:claude
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PathReentry {
+    // trace:STORY-4658 | ai:codex — direct start has no upstream pause check.
+    Direct,
     /// An existing path is refused.
     None,
     /// BUG-2223: re-enter the orphaned lease the path records
@@ -2247,7 +2249,7 @@ pub(crate) fn session_start(
         review_coexistence,
         contained_seat,
         false,
-        PathReentry::None,
+        PathReentry::Direct,
         None,
         false,
         false,
@@ -2436,6 +2438,14 @@ pub(crate) fn session_start_with_receipt(
     // the scope slug. Confirmed merged residue also permits a dated name.
     // trace:STORY-65 | ai:claude
     // trace:BUG-2451 | ai:codex — agent-new and direct session starts share queue policy.
+    // trace:STORY-4658 | ai:codex
+    let check = |name, open| {
+        if path_reentry == PathReentry::Direct {
+            let target = (name, explicit_path.map(Path::new));
+            crate::project_pause::check_start(owns, launch_role.as_deref(), target, Some(open))?;
+        }
+        Ok::<_, anyhow::Error>(())
+    };
     let verified_pickup_pr = resolved_pr.clone().flatten();
     let existing_pr = if review_target.is_none() && !is_review_session {
         if let Some(resolved) = resolved_pr {
@@ -2445,7 +2455,11 @@ pub(crate) fn session_start_with_receipt(
                 &*crate::forge::forge_for_open_change(&project_root),
                 owns,
                 branch,
-                std::convert::identity,
+                |e| {
+                    check(branch, Err(anyhow::anyhow!("{e:#}")))
+                        .err()
+                        .unwrap_or(e)
+                },
             )?
         }
     } else {
@@ -2456,8 +2470,10 @@ pub(crate) fn session_start_with_receipt(
     let branch_name = match (&review_target, branch) {
         (Some((forge, n)), None) => forge.local_branch_for(*n),
         (_, Some(b)) => b.to_string(),
-        (None, None) => resolve_session_branch(&project_root, &slug, branch_style)?,
+        (None, None) => resolve_session_branch(&project_root, &slug, branch_style)
+            .map_err(|e| check(None, Ok(false)).err().unwrap_or(e))?,
     };
+    check(Some(&branch_name), Ok(existing_pr.is_some()))?;
     // STORY-714: `mut` because the warm-pool flow reassigns this to an
     // acquired pool tree (../aida-pool-<slug>-N) in the default creation path.
     // trace:BUG-1628 | ai:claude — the shared pickup resolver.
@@ -2467,7 +2483,7 @@ pub(crate) fn session_start_with_receipt(
     };
     // BUG-2223: an orphan adoption may re-enter its recorded --path too.
     // TASK-2823: so may a lane launch onto a worktree already on its branch.
-    let reenters_path = force_claim || path_reentry != PathReentry::None;
+    let reenters_path = force_claim || adopt_orphan || path_reentry == PathReentry::LaneWorktree;
     // trace:STORY-4658 | ai:codex
     let reuse_existing_worktree_path = explicit_path.is_some()
         && reenters_path

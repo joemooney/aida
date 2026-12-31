@@ -2888,7 +2888,7 @@ fn prepare_auto_complete_phase1_status_flips_approved_before_spawn() {
         .expect("phase-1 status preparation should succeed");
 
     assert_eq!(
-        changed,
+        changed.map(|(id, status, _)| (id, status)),
         Some(("BUG-369".to_string(), RequirementStatus::Approved))
     );
     let updated = storage.load().unwrap();
@@ -2971,7 +2971,7 @@ fn phase1_registration_failure_leaves_status_unstarted() {
     )
     .unwrap();
     assert_eq!(
-        bumped,
+        bumped.map(|(id, status, _)| (id, status)),
         Some(("TASK-1603".into(), RequirementStatus::Approved))
     );
     assert!(orchestrator::run_is_live(dir.path(), &token));
@@ -4463,7 +4463,10 @@ fn newly_unblocked_member_reaches_phase_one(batch: bool) {
         None,
     )
     .expect("refreshed eligible member must register before phase-one launch");
-    assert_eq!(bumped, Some(("NFR-56".into(), RequirementStatus::Approved)));
+    assert_eq!(
+        bumped.map(|(id, status, _)| (id, status)),
+        Some(("NFR-56".into(), RequirementStatus::Approved))
+    );
     let admitted = drain_state::DrainState::read(dir.path()).unwrap();
     assert_eq!(admitted.members.len(), 2);
     assert!(admitted.current_phase.is_none());

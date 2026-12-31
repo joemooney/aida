@@ -1253,12 +1253,14 @@ pub(crate) fn claim_and_dispatch_pass(
         if res.status() != DispatchStatus::Pending {
             continue;
         }
-        if let DispatchVerb::Impl { branch, spec, .. } = req.action() {
+        if let DispatchVerb::Impl {
+            name, branch, spec, ..
+        } = req.action()
+        {
             let state = pause.get_or_insert_with(|| crate::project_pause::read(main_worktree));
-            if state
-                .check_impl((main_worktree, spec, Some(branch), None))
-                .is_err()
-            {
+            let path = worktrees_root(main_worktree).join(name);
+            if let Err(e) = state.check_impl((main_worktree, spec, Some(branch), Some(&path))) {
+                eprintln!("{e}");
                 summary.waiting_for_pause += 1;
                 continue;
             }
@@ -1348,9 +1350,10 @@ pub(crate) fn claim_and_dispatch_pass(
     }
 
     if summary.waiting_for_pause > 0 {
+        let n = summary.waiting_for_pause;
+        let suffix = if n == 1 { "" } else { "s" };
         eprintln!(
-            "{} implementation requests wait for the end of the pause ({})",
-            summary.waiting_for_pause,
+            "{n} implementation request{suffix} waiting for the end of the pause on this computer ({})",
             pause.unwrap().detail()
         );
     }
@@ -2902,11 +2905,12 @@ fn run_impl_verb(
     now: DateTime<Utc>,
 ) -> RunnerOutcome {
     // trace:STORY-4658 | ai:codex
+    let wt_path = worktrees_root(main_worktree).join(name);
     if let Err(e) = crate::project_pause::read(main_worktree).check_impl((
         main_worktree,
         spec,
         Some(branch),
-        None,
+        Some(&wt_path),
     )) {
         return RunnerOutcome::Deferred {
             reason: e.to_string(),
@@ -2922,7 +2926,6 @@ fn run_impl_verb(
             }
         };
 
-    let wt_path = worktrees_root(main_worktree).join(name);
     if let Some(busy) =
         check_live_worktree_or_branch_occupant(main_worktree, &wt_path, Some(branch), Some(spec))
     {

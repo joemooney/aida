@@ -1343,7 +1343,7 @@ pub(crate) fn plan_session_args(spec: &str, headless: bool) -> Vec<String> {
 /// skips the drain.
 // trace:STORY-265 | ai:claude
 // trace:TASK-1953 | ai:claude — doc moved back above run_plan_prelude.
-pub(crate) fn run_plan_prelude(spec: &str, headless_implementer: bool, json: bool) -> Result<()> {
+pub(crate) fn run_plan_prelude(spec: &str, headless_implementer: bool, json: bool) -> Result<bool> {
     use auto_complete::PlanPreludeStep;
     let exe = aida_exe_path();
     let steps = auto_complete::plan_prelude_steps(spec, true, headless_implementer);
@@ -1360,10 +1360,19 @@ pub(crate) fn run_plan_prelude(spec: &str, headless_implementer: bool, json: boo
         match step {
             PlanPreludeStep::PlanSession { spec: s, headless } => {
                 let args = plan_session_args(&s, headless);
-                let status = std::process::Command::new(&exe)
+                // trace:STORY-4658 | ai:codex
+                let root = find_main_worktree_root()?;
+                let session = uuid::Uuid::now_v7().to_string();
+                let mut cmd = std::process::Command::new(&exe);
+                crate::prepare_orchestrated_lease_receipt(&mut cmd, &root, &session);
+                let status = cmd
                     .args(&args)
+                    .args(["--session-id", &session, "--role", "implementer"])
                     .status_retrying_etxtbsy()
                     .with_context(|| format!("could not launch the plan session for {s}"))?;
+                if crate::project_pause::refused(&status, &root, &session) {
+                    return Ok(true);
+                }
                 if !status.success() {
                     anyhow::bail!(
                         "the plan session exited with status {} — no plan file was produced",
@@ -1386,7 +1395,7 @@ pub(crate) fn run_plan_prelude(spec: &str, headless_implementer: bool, json: boo
             }
         }
     }
-    Ok(())
+    Ok(false)
 }
 
 /// Run one `--auto-complete` orchestration and return its result *without*
@@ -1553,6 +1562,11 @@ pub(crate) fn run_auto_complete(
         }
         result
     };
+    use auto_complete::{FailureKind, PhaseFailure};
+    let paused_result = |reason| auto_complete::OrchestrationResult {
+        failure: Some(PhaseFailure::of(FailureKind::ProjectPaused, reason)),
+        ..auto_complete::OrchestrationResult::ok()
+    };
     let admission = match find_main_worktree_root().and_then(|root| {
         ensure_queued_for_implementer(
             storage,
@@ -1566,12 +1580,9 @@ pub(crate) fn run_auto_complete(
     }) {
         Ok(admission) => admission,
         Err(e) if e.is::<crate::project_pause::ProjectPaused>() => {
-            use auto_complete::{FailureKind, PhaseFailure};
             let pause = e.downcast::<crate::project_pause::ProjectPaused>().unwrap();
-            return pass_over(auto_complete::OrchestrationResult {
-                failure: Some(PhaseFailure::of(FailureKind::ProjectPaused, pause.1)),
-                ..auto_complete::OrchestrationResult::ok()
-            });
+            eprintln!("{pause}");
+            return pass_over(paused_result(pause.1));
         }
         Err(e) => {
             eprintln!(
@@ -1582,6 +1593,17 @@ pub(crate) fn run_auto_complete(
             // trace:TASK-3799 | ai:codex — a refusal belongs to this member.
             return auto_complete::OrchestrationResult::failed(auto_complete::Phase::Implementer);
         }
+    };
+    let added = admission.added.clone();
+    let undo_add = || -> Result<()> {
+        if let Some(row) = &added {
+            let _hold = aida_core::db::hold_store_write(storage.path())?;
+            let user = &row.user_id;
+            if storage.queue_list(user, true)?.contains(row) {
+                storage.queue_remove_for_role(user, &row.requirement_id, Some("implementer"))?;
+            }
+        }
+        Ok(())
     };
     // STORY-265 slice 3: the `--with-plan` PLAN PRELUDE. When `--with-plan` is
     // set (propagated as `AIDA_WITH_PLAN=1` by the dispatch arm), run a plan
@@ -1595,7 +1617,14 @@ pub(crate) fn run_auto_complete(
         let headless_implementer = no_human
             .map(auto_complete::NoHumanMode::wants_headless_implementer)
             .unwrap_or(false);
-        if let Err(e) = run_plan_prelude(spec, headless_implementer, json) {
+        let plan = run_plan_prelude(spec, headless_implementer, json);
+        if let Ok(true) = plan {
+            if undo_add().is_err() {
+                eprintln!("Could not restore the queue for {spec}");
+            }
+            return pass_over(paused_result(crate::project_pause::for_pickup().detail()));
+        }
+        if let Err(e) = plan {
             eprintln!(
                 "{} plan prelude failed for {}: {} — the drain did not start \
                  (re-run, or drop --with-plan to implement without a plan phase)",
@@ -1712,7 +1741,6 @@ pub(crate) fn run_auto_complete(
     // Publish ownership before changing status or launching any phase child.
     // This is authority state, not optional telemetry: a missing/failed write
     // would make the first child apply standalone lease rules to our own bump.
-    let added = admission.added.clone();
     // Retain the prior status for TASK-133's lease-less failure recovery.
     let phase1_bump = match prepare_registered_auto_complete_phase1(
         storage,
@@ -1804,21 +1832,18 @@ pub(crate) fn run_auto_complete(
     );
     let completed_at = chrono::Utc::now();
 
-    // trace:STORY-4658 | ai:codex — exit 45 proves the child never started.
+    // trace:STORY-4658 | ai:codex
     if result.pause_reason().is_some() {
         let rollback = (|| -> Result<()> {
-            if let Some((_, prior)) = &phase1_bump {
+            undo_add()?;
+            if let Some((_, prior, stamp)) = &phase1_bump {
+                let _hold = aida_core::db::hold_store_write(storage.path())?;
                 let store = storage.load()?;
-                if let Some(req) = store.get_requirement_unambiguous(spec)? {
-                    storage.update_spec_atomically(req, |r| {
-                        if r.status == aida_core::RequirementStatus::InProgress {
-                            crate::leases::phase1_status_restore(r, prior);
-                        }
-                    })?;
+                if store.get_requirement_unambiguous(spec)?.is_some_and(|r| {
+                    r.modified_at == *stamp && r.status == aida_core::RequirementStatus::InProgress
+                }) {
+                    restore_phase1_status_on_lease_failure(&project_root, spec, prior)?;
                 }
-            }
-            if let Some((owner, id)) = added {
-                storage.queue_remove_for_role(&owner, &id, Some("implementer"))?;
             }
             Ok(())
         })();
@@ -1839,7 +1864,7 @@ pub(crate) fn run_auto_complete(
     // stranded InProgress→NeedsAttention behind a transient spawn/contention
     // error. A lease-acquired or later-phase failure leaves real work to
     // triage and is left shelved. trace:TASK-133 | ai:claude
-    if let Some((display_id, prior)) = &phase1_bump {
+    if let Some((display_id, prior, _)) = &phase1_bump {
         let lease_acquired = driver.implementer_lease.is_some();
         if auto_complete::should_compensate_phase1_bump(true, lease_acquired, result.failed_phase) {
             // BUG-1134: a lease-less phase-1 failure usually means no work happened —

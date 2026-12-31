@@ -4860,3 +4860,63 @@ fn story_4658_after_claim() {
     assert!(res.claim_token().is_none());
     assert!(!worktrees_root(&f.root).join("impl-1917").exists());
 }
+
+// trace:STORY-4658 | ai:codex
+#[test]
+fn story_4658_dispatch_forge() {
+    let _scan = aida_core::mailbox_lifecycle::activation::test_writer_scan(true);
+    for case in ["open", "empty", "offline", "work-1917", "other"] {
+        let (mut f, id) = story_4658_request(DispatchVendor::Claude);
+        crate::test_env::write_project_config_fixture(
+            &f.root,
+            "store_path = \".aida-store\"\n[forge]\nprovider = \"github\"\n",
+        );
+        let reply = match case {
+            "open" => {
+                "printf '42\\twork (STORY-1917)\\thttps://example.invalid/42\\twork-1917\\tmain\\n'"
+            }
+            "offline" => "echo 'forge could not be asked' >&2; exit 1",
+            _ => "exit 0",
+        };
+        let gh = f.write_executable_script("forge", &format!("#!/bin/sh\n{reply}\n"));
+        f.ambient.set_key("AIDA_TEST_GH_BINARY", gh);
+        let path = worktrees_root(&f.root).join("impl-1917");
+        if matches!(case, "work-1917" | "other") {
+            let dir = path.to_str().unwrap();
+            git(&f.root, &["worktree", "add", "-b", case, dir]);
+        }
+        std::fs::write(
+            f.root.join(".aida/paused.json"),
+            r#"{"schema_version":1,"paused":true}"#,
+        )
+        .unwrap();
+        let fake =
+            f.write_executable_script("fake-agent", "#!/bin/sh\necho 'claude logs deadbeef1234'\n");
+        let _bins = install_test_bins(None, Some(fake));
+        let now = Utc::now();
+        let pass = claim_and_dispatch_pass(&f.root, true, false, now).unwrap();
+        let started = matches!(case, "work-1917" | "open");
+        assert_eq!(pass.spawned, usize::from(started), "{case}");
+        let res = load_pair(&f.root, &id).unwrap().1;
+        let result = execute_one_request_with_token(
+            &f.root,
+            &f.mandate_dir,
+            &id,
+            true,
+            res.claim_token(),
+            now,
+        )
+        .unwrap();
+        let expected = if started {
+            DispatchStatus::Done
+        } else {
+            DispatchStatus::Pending
+        };
+        assert_eq!(result.status, expected, "{case} {result:?}");
+        assert_eq!(
+            result.summary().contains("could not be asked"),
+            case == "offline",
+            "{result:?}"
+        );
+    }
+}
