@@ -12,12 +12,12 @@ description: |-
   2. Each of them still fails when the code does wait for a dead or stale marker (shown once by a fault).
   3. The program's behaviour does not change. A test seam that is a no-op outside of tests is allowed.
   4. The same pattern in the other tests of this file is looked through; what is found is repaired or named.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T03:46:44.683640040Z
-modified_at: 2026-12-31T06:15:02.049456090Z
+modified_at: 2026-12-31T06:25:28.415133830Z
 req_type: Bug
 comments:
 - id: 01a2ca37-734d-7180-a6d3-c64666ca1af2
@@ -46,6 +46,12 @@ comments:
   modified_at: 2026-12-31T06:15:02.049456090Z
   session_id: 01a2ca3e6e27
   harness_version: codex-cli 0.167.0
+- id: 01a2cac6-615f-7463-a733-29d4083eac2a
+  author: aida-publication-done
+  content: Implementer push 07577802b8ab declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T06:25:28.415133334Z
+  modified_at: 2026-12-31T06:25:28.415133334Z
+  session_id: 01a2ca3e6e27
 history:
 - id: 01a2ca3e-fbd5-7bc3-b7bf-81176062daec
   author: aida-session-start
@@ -54,6 +60,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cac6-615f-7463-a733-29c3b782ae2b
+  author: aida-publication-done
+  timestamp: 2026-12-31T06:25:28.415131091Z
+  session_id: 01a2ca3e6e27
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9
   branch: main
