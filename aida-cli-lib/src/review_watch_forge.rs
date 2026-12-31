@@ -60,9 +60,12 @@ impl Drop for RateScope {
 pub(crate) fn rate_refusal(out: &std::process::Output) -> bool {
     if RATE_LIMIT.get().is_some()
         && !out.status.success()
-        && [&out.stderr, &out.stdout]
-            .iter()
-            .any(|text| String::from_utf8_lossy(text).contains("API rate limit"))
+        && [&out.stderr, &out.stdout].iter().any(|text| {
+            let text = String::from_utf8_lossy(text).to_ascii_lowercase();
+            text.contains("api rate limit")
+                || text.contains("secondary rate limit")
+                || text.contains("http 429")
+        })
     {
         RATE_LIMIT.set(Some(true));
         return true;

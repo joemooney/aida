@@ -7610,6 +7610,9 @@ if [ "$1" = fetch ]; then
     shift 5
     exec /usr/bin/git -c maintenance.auto=false -c gc.auto=0 fetch --no-write-fetch-head --no-tags -- . "$@"
 fi
+if [ "$1" = -C ] && [ "$3 $4 $5 $6" = "ls-remote --symref origin HEAD" ]; then
+    exec /usr/bin/git -C "$2" ls-remote --symref . HEAD
+fi
 exec /usr/bin/git "$@"
 "#,
             );
@@ -7626,16 +7629,27 @@ if a[:2] == ["api", "rate_limit"]:
     print(open("budget").read())
 elif a[:2] == ["pr", "list"]:
     if os.path.exists("refuse-list"):
-        sys.exit("GraphQL: API rate limit already exceeded")
-    print(open("rows").read())
+        sys.exit(open("refuse-list").read() or "GraphQL: API rate limit already exceeded")
+    rows = json.load(open("rows"))
+    if os.path.exists("refuse-notice"):
+        rows[0].pop("headRefName")
+    print(json.dumps(rows))
+elif a[:2] == ["pr", "update-branch"]:
+    sys.exit("API rate limit exceeded for account")
 elif a[:2] == ["pr", "view"]:
-    if os.path.exists("refuse-view"):
+    if a[2] == "2" and os.path.exists("bad-state"):
+        open(".aida/review-watch/state.json","w").write("invalid")
+    if (os.path.exists("refuse-view") or
+        (os.path.exists("refuse-notice") and open("calls").read().count("pr view") >= 3) or
+        (a[2] == "2" and os.path.exists("refuse-second")) or
+        ("url,state,headRefOid,labels" in a and os.path.exists("refuse-hold"))):
         sys.exit("API rate limit exceeded for account")
     print(json.dumps(json.load(open("rows"))[int(a[2])-1]))
 elif "check-runs" in a[-1]:
     print('{"total_count":0,"check_runs":[]}')
 elif "/status?" in a[-1]:
-    print(json.dumps({"sha":json.load(open("rows"))[0]["headRefOid"],"total_count":0,"statuses":[]}))
+    statuses = [{"context":"build","state":"success"}] if os.path.exists("green") else []
+    print(json.dumps({"sha":json.load(open("rows"))[0]["headRefOid"],"total_count":len(statuses),"statuses":statuses}))
 else:
     sys.exit(1)
 "#,
@@ -7911,6 +7925,8 @@ else:
         if let Some(out) = crate::test_env::run_path_isolated_test_output() {
             let log = String::from_utf8_lossy(&out.stderr);
             assert_eq!(log.matches("API rate limit").count(), 2, "{log}");
+            assert_eq!(log.matches("discovery refused").count(), 1, "{log}");
+            assert!(log.contains("13 open change(s)"), "{log}");
             assert!(!log.contains("PR-2:"), "{log}");
             return;
         }
@@ -7933,9 +7949,252 @@ else:
                 .unwrap()
                 .contains("API rate limit"));
             assert_eq!(report["refused"], 0);
-            assert_eq!(report["changes"], 0);
+            assert_eq!(
+                report["changes"],
+                if refusal == "refuse-list" { 0 } else { 13 }
+            );
             assert_eq!(report["dispatched"], 0);
         }
+    }
+
+    // trace:BUG-3162 | ai:codex
+    impl Fixture {
+        fn flag(&self, name: &str) {
+            std::fs::write(self.root().join(name), "").unwrap();
+        }
+
+        fn store(&self) -> Store {
+            Store::open(self.root(), &self.repo.identity).unwrap()
+        }
+
+        fn last_pass(&self) -> Value {
+            let path = self.root().join(".aida/review-watch/last-pass.json");
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+        }
+    }
+
+    #[test]
+    fn bug_3162_update_retry() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let store = f.store();
+        let mut stale = f.repo.discover(f.root()).unwrap().remove(0);
+        stale.behind = Some(1);
+        stale.overlap = Some(true);
+        let Action::Notify(notice) = select(&store, &stale, None, 2).unwrap() else {
+            panic!("expected stale notice");
+        };
+        deliver(f.root(), &notice).unwrap();
+        mark_notice_sent(&store, "PR-1", &f.head, &notice.message.id).unwrap();
+        TEST_IDLE.set(true);
+        for (writes, routes) in [(1, 0), (1, 1), (0, 1)] {
+            if writes == 1 {
+                assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+            } else {
+                f.watch(true).unwrap();
+            }
+            let mail = aida_core::mailbox::read_local_messages(f.root()).unwrap();
+            assert_eq!(
+                mail.iter()
+                    .filter(
+                        |m| m.to == aida_core::mailbox::Recipient::Agent("advisor".into())
+                            && m.subject
+                                .as_deref()
+                                .is_some_and(|s| s.contains(" with overlap; "))
+                    )
+                    .count(),
+                routes
+            );
+            let calls = f.calls();
+            assert_eq!(calls.matches("pr update-branch").count(), writes, "{calls}");
+            assert!(skipped_changes(f.root())[0].2.contains("API rate limit"));
+        }
+    }
+
+    #[test]
+    fn bug_3162_unreadable_hold() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        f.verdict("APPROVED", "independent");
+        f.flag("green");
+        f.watch(true).unwrap();
+        let store = f.store();
+        store
+            .transaction("PR-1", |state| {
+                let entry = state.entries.get_mut("PR-1").unwrap();
+                let report = entry.readiness.as_mut().unwrap();
+                assert_eq!(report.line, "ready");
+                report.checked_at -= chrono::Duration::hours(1);
+                let wake = entry.wakes.values_mut().next().unwrap();
+                wake.sent = false;
+                entry.sent_ids.remove(&wake.message.id);
+                Ok(())
+            })
+            .unwrap();
+        f.flag("refuse-hold");
+        TEST_IDLE.set(true);
+        assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+        let state = store.load().unwrap();
+        let entry = &state.entries["PR-1"];
+        let line = &entry.readiness.as_ref().unwrap().line;
+        assert!(
+            line.starts_with("not ready: merge-hold evidence unreadable"),
+            "{line}"
+        );
+        assert!(entry.wakes.is_empty());
+        let ps = crate::ps_integrate::ps_review_watch_ready_json(&readiness_reports(f.root()));
+        assert!(ps[0]["readiness"].as_str().unwrap().contains(line), "{ps}");
+        assert!(!ps.to_string().contains(": ready"));
+        assert!(f.last_pass()["stopped"].is_string());
+    }
+
+    #[test]
+    fn bug_3162_notice_receipts() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        let path = f.root().join(".aida/review-verdicts/PR-1.json");
+        let mut verdict = verdict_json(&f.head, "request-changes");
+        verdict["rounds"] = json!([verdict_json(&"a".repeat(40), "request-changes")]);
+        write_verdict(&path, &verdict);
+        f.flag("refuse-notice");
+        TEST_IDLE.set(true);
+        assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+        let state = f.store().load().unwrap();
+        let entry = &state.entries["PR-1"];
+        assert!(entry.cap.as_ref().unwrap().sent);
+        assert_eq!(entry.findings.len(), 1);
+        assert!(entry.findings.values().all(|notice| notice.sent));
+        assert!(entry.readiness.is_none());
+        assert_eq!(f.calls().matches("pr view").count(), 3);
+    }
+
+    #[test]
+    fn bug_3162_conflict_receipts() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let mut f = Fixture::new();
+        let _transport = crate::review_pr_transport_fixture();
+        let git = |args: &[&str]| crate::test_git::submodule::git(f.temp.path(), args);
+        for branch in ["topic", "main"] {
+            git(&["checkout", "-q", branch]);
+            std::fs::write(f.root().join("conflict"), branch).unwrap();
+            git(&["add", "conflict"]);
+            if branch == "main" {
+                crate::test_env::write_project_config_fixture(
+                    f.root(),
+                    "[review]\nfreshness = 'fast'\n",
+                );
+                git(&["add", "-f", ".aida/config.toml"]);
+            }
+            git(&["commit", "-qm", "change (BUG-81)"]);
+        }
+        git(&["update-ref", "refs/remotes/origin/main", "main"]);
+        git(&["update-ref", "refs/pull/1/head", "topic"]);
+        f.head = git(&["rev-parse", "topic"]);
+        f.rows(1);
+        f.verdict("WAITING", "independent");
+        f.flag("refuse-hold");
+        let change = f.repo.discover(f.root()).unwrap().remove(0);
+        assert!(fast_freshness(f.root(), &change));
+        TEST_IDLE.set(true);
+        for expected in [1, 0] {
+            let (result, calls) =
+                crate::review_launch::recording_rework_dispatches(|| f.watch(false));
+            assert_eq!(result.unwrap_err().to_string(), "idle 60");
+            assert_eq!(calls.len(), expected);
+            assert!(skipped_changes(f.root())[0].2.contains("textual conflict"));
+            assert!(
+                crate::gate::review_freshness::rework_receipt(f.root(), 1, &f.head)
+                    .unwrap()
+                    .is_some()
+            );
+            assert!(readiness_reports(f.root())[0]
+                .1
+                .contains("merge-hold evidence unreadable"));
+            f.store()
+                .transaction("PR-1", |state| {
+                    let entry = state.entries.get_mut("PR-1").unwrap();
+                    entry.readiness.as_mut().unwrap().checked_at -= chrono::Duration::hours(1);
+                    Ok(())
+                })
+                .unwrap();
+        }
+    }
+
+    #[test]
+    fn bug_3162_stopped_counts() {
+        if let Some(out) = crate::test_env::run_path_isolated_test_output() {
+            let log = String::from_utf8_lossy(&out.stderr);
+            let lines: Vec<_> = log
+                .lines()
+                .filter(|s| s.contains("review-watch pass:"))
+                .collect();
+            assert_eq!(lines.len(), 2, "{log}");
+            for (line, reason) in lines
+                .iter()
+                .zip(["API rate limit", "invalid review-watch state"])
+            {
+                assert!(line.contains("2 open change(s), 1 dispatched"), "{line}");
+                assert!(line.contains(reason), "{line}");
+            }
+            return;
+        }
+        TEST_IDLE.set(true);
+        for flag in ["refuse-second", "bad-state"] {
+            let f = Fixture::new();
+            let _transport = crate::review_pr_transport_fixture();
+            f.rows(2);
+            f.flag(flag);
+            let launcher = f.root().join("launcher");
+            crate::test_exec::write_executable(&launcher, "#!/bin/sh\nexit 0\n");
+            let result = run_with_program(&Fixture::args(true), f.root(), Some(&launcher));
+            assert!(result.is_err(), "{}", f.calls());
+            let pass = f.last_pass();
+            assert_eq!(pass["changes"], 2, "{pass}");
+            assert_eq!(pass["dispatched"], 1, "{pass}");
+            assert!(pass["stopped"].is_string());
+        }
+    }
+
+    #[test]
+    fn bug_3162_refusal_text() {
+        use std::os::unix::process::ExitStatusExt;
+        for (message, expected) in [
+            ("API rate limit exceeded for account", true),
+            ("aPi RATE Limit", true),
+            ("You have exceeded a secondary rate limit. (HTTP 403)", true),
+            ("SECONDARY RATE LIMIT", true),
+            ("gh: Too Many Requests (HTTP 429)", true),
+            ("http 429", true),
+            ("HTTP 403", false),
+            ("PR 429", false),
+        ] {
+            let _scope = forge::RateScope::enter();
+            let out = std::process::Output {
+                status: std::process::ExitStatus::from_raw(256),
+                stderr: message.as_bytes().to_vec(),
+                stdout: Vec::new(),
+            };
+            assert_eq!(forge::rate_refusal(&out), expected, "{message}");
+        }
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let message = "You have exceeded a secondary rate limit. (HTTP 403)";
+        std::fs::write(f.root().join("refuse-list"), message).unwrap();
+        TEST_IDLE.set(true);
+        assert_eq!(f.watch(false).unwrap_err().to_string(), "idle 60");
+        assert_eq!(f.calls().lines().count(), 2);
     }
 
     #[test]

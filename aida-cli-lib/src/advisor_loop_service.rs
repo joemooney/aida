@@ -4362,21 +4362,23 @@ fn pass_log_line(report: &PassReport) -> String {
         );
     }
     // trace:BUG-3162 | ai:codex
-    if let Some(reason) = report.stopped.as_ref().filter(|_| !TRAIN) {
+    let stop = report.stopped.as_ref().filter(|_| !TRAIN);
+    if let Some(reason) = stop.filter(|_| report.changes == 0) {
         return format!(
-            "{} {NAME} pass stopped: {reason}",
+            "{} {NAME} pass: discovery refused: {reason}",
             report.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
         );
     }
     format!(
-        "{} {NAME} pass: {} open change(s), {} dispatched, {} not admitted, {} busy, {} refused{}",
+        "{} {NAME} pass: {} open change(s), {} dispatched, {} not admitted, {} busy, {} refused{}{}",
         report.at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
         report.changes,
         report.dispatched,
         report.unadmitted,
         report.busy,
         report.refused,
-        skipped_summary(report)
+        skipped_summary(report),
+        stop.map(|reason| format!("; stopped: {reason}")).unwrap_or_default()
     )
 }
 

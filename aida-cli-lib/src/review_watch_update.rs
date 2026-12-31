@@ -316,7 +316,7 @@ fn attempt(
         return outcome;
     };
     let cause = bounded_diagnostic(&failure.cause);
-    if failure.transient && (!retrying || forge::check_rate().is_err()) {
+    if failure.transient && !retrying {
         outcome.refused = Some(cause);
         outcome.retry = true;
         return outcome;

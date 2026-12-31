@@ -2157,6 +2157,8 @@ fn select_with_probes(
     // Resolve remote proof evidence before taking the shared runtime lock.
     // Suppression is review coverage only: readiness still checks CI at H2.
     let carried = coverage();
+    // trace:BUG-3162 | ai:codex
+    forge::check_rate()?;
     // Whether this head's staleness keeps it from review under the project's
     // `[review] stale_base` policy. trace:STORY-2821 | ai:claude
     let overlap = stale_refused(&store.root, change)?;
@@ -2708,7 +2710,6 @@ fn probe_unneeded_with_coverage(
         return Ok(Some(reason.clone()));
     }
     let covered = coverage();
-    forge::check_rate()?;
     if let Some(reason) = covered {
         return Ok(Some(reason));
     }
@@ -4297,7 +4298,6 @@ fn watch_pass(
         let key = change.key();
         let result = admit(change.clone(), claim);
         claim.release(&format!("dispatch decision for {key}"));
-        forge::check_rate()?;
         let result = match result {
             Ok(Admission::Admitted) => {
                 pass.dispatched += 1;
@@ -4339,6 +4339,7 @@ fn watch_pass(
             }
             Err(error) => Err(error),
         };
+        forge::check_rate()?;
         observe_dispatch_result(claim.root, result)
     })
 }
@@ -4528,9 +4529,6 @@ fn finish_watch_pass(
     if let Err(error) = &result {
         if error.is::<service::ImageSuperseded>() {
             return result;
-        }
-        if error.is::<forge::WatchThrottle>() {
-            pass.changes = 0;
         }
         pass.stopped = Some(format!("{error:#}"));
     }
@@ -6071,6 +6069,8 @@ fn admit_change(
         }
         // A routed head is re-probed: a moved base may have resolved its
         // conflict, which retires the receipt. trace:BUG-2566 | ai:claude
+        // trace:BUG-3162 | ai:codex
+        forge::check_rate()?;
         if crate::gate::review_freshness::rework_receipt(root, change.id, &change.head)?.is_some() {
             let (id, head) = (change.id, change.head.clone());
             if crate::review_launch::reprobe_rework(
@@ -6083,8 +6083,9 @@ fn admit_change(
                 |c| refused_fast_conflict(root, c),
             )? {
                 if let Err(error) = report(root, store, &change, &live) {
-                    forge::check_rate()?;
-                    eprintln!("{key}: conflict report failed: {error:#}");
+                    if !error.is::<forge::WatchThrottle>() {
+                        eprintln!("{key}: conflict report failed: {error:#}");
+                    }
                 }
                 record_skip(
                     store,
@@ -6125,12 +6126,13 @@ fn admit_change(
         if let Some(held) = held.as_deref_mut() {
             held.release(&format!("stale follow-up for {key}"));
         }
-        forge::check_rate()?;
         let Some(reason) = reason? else {
             return Ok(None);
         };
-        eprintln!("{key}: {reason}");
         record_skip(store, change, Some(&reason))?;
+        // trace:BUG-3162 | ai:codex
+        forge::check_rate()?;
+        eprintln!("{key}: {reason}");
         report(root, store, change, &live).map(|_| Some(Admission::Settled))
     };
     if let Some(admission) = follow_up(&change, false)? {
@@ -6142,6 +6144,8 @@ fn admit_change(
         record_skip(store, &change, Some(&reason))?;
         return report(root, store, &change, &live).map(|_| skipped_admission(store, &reason));
     }
+    // trace:BUG-3162 | ai:codex
+    forge::check_rate()?;
     let base_tip = repo
         .probe(root, &mut change)
         .context("base evidence refused")?;
@@ -6150,8 +6154,9 @@ fn admit_change(
     // notified or having its branch updated.
     if refused_fast_conflict(root, &change)? {
         if let Err(error) = report(root, store, &change, &live) {
-            forge::check_rate()?;
-            eprintln!("{key}: conflict report failed: {error:#}");
+            if !error.is::<forge::WatchThrottle>() {
+                eprintln!("{key}: conflict report failed: {error:#}");
+            }
         }
         crate::review_launch::route_rework(root, change.id, &change.head, &base_tip)?;
         record_skip(
@@ -6449,6 +6454,9 @@ fn report(
     change: &forge::Change,
     evidence: &dyn ready::Evidence,
 ) -> Result<()> {
+    // A failed carry-over read may still leave a local skip to record.
+    // trace:BUG-3162 | ai:codex
+    forge::check_rate()?;
     let key = change.key();
     let state = store.load()?;
     let entry = state.entries.get(&key);
@@ -6473,10 +6481,10 @@ fn report(
             let _subject = crate::WatchSubject::enter(change);
             notice::send(root, store, change, history, evidence, blocked)
         };
-        forge::check_rate()?;
         if let Err(error) = sent {
             eprintln!("{key}: review notice not delivered; retried next pass: {error:#}");
         }
+        forge::check_rate()?;
     }
     if recent {
         return Ok(());
@@ -6492,7 +6500,6 @@ fn report(
             None,
         ),
     };
-    forge::check_rate()?;
     let mut line = readiness.line(change);
     if let Some(info) = approval.as_ref().and_then(|a| a.ci_info.as_deref()) {
         line.push_str(&format!("; {info}"));
@@ -6533,6 +6540,8 @@ fn report(
         });
         Ok((!wake.sent).then(|| wake.clone()))
     })?;
+    // trace:BUG-3162 | ai:codex
+    forge::check_rate()?;
     let Some(wake) = wake else {
         return Ok(());
     };
