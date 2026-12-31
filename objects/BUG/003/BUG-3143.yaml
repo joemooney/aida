@@ -15,24 +15,27 @@ description: |
 
   ## Acceptance
 
-  - [ ] A finished review draft whose starting program is gone is noticed within ten minutes: one line, once, names the change, the commit and where the unproven findings lie.
-  - [ ] The change then counts as not reviewed and the review watch starts a new review by itself; nothing the dead program left (lease, claim, retry count) keeps it from that.
-  - [ ] While the starting program still runs, or when that can not be told, nothing is reported and no second review starts.
+  - [ ] A finished review draft whose starting program and reviewer are both proven gone is noticed when the next review of that change starts: it is copied to a place the clean-up leaves alone, and one line, once, names the change, the commit and the place of the unproven findings.
+  - [ ] The change then counts as not reviewed. A lease or claim of the dead program does not keep it from a new review. The limit of three attempts at one commit stays; its message names the places of the findings that were left.
+  - [ ] While the starting program still runs, or when that can not be told, the checkout is kept as before: nothing is copied, nothing is reported, no second review starts.
   - [ ] A draft that was left behind is never recorded as a verdict, by nobody.
-  - [ ] A draft for a commit that is no longer the head is not reported.
-  - [ ] Each case has a test through the real command.
+  - [ ] A draft for a commit that is no longer the head is copied, and not reported.
+  - [ ] A killed and a living starting program are each tested through the real command, the other cases at the function.
 
   A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
 
 
   DECISION (agent, 2026-12-30): no late recording; a new review instead.
   Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
+
+  DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
+  Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167678Z
-modified_at: 2026-12-31T04:41:28.788873794Z
+modified_at: 2026-12-31T04:45:37.566936304Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -315,6 +318,66 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2ca6a-f79e-71a0-8208-6f2b5d670154
+  author: joe
+  timestamp: 2026-12-31T04:45:37.566924901Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
+
+      ## Problem
+
+      A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
+
+      The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
+
+      BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
+
+      ## Acceptance
+
+      - [ ] A finished review draft whose starting program is gone is noticed within ten minutes: one line, once, names the change, the commit and where the unproven findings lie.
+      - [ ] The change then counts as not reviewed and the review watch starts a new review by itself; nothing the dead program left (lease, claim, retry count) keeps it from that.
+      - [ ] While the starting program still runs, or when that can not be told, nothing is reported and no second review starts.
+      - [ ] A draft that was left behind is never recorded as a verdict, by nobody.
+      - [ ] A draft for a commit that is no longer the head is not reported.
+      - [ ] Each case has a test through the real command.
+
+      A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
+
+
+      DECISION (agent, 2026-12-30): no late recording; a new review instead.
+      Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
+    new_value: |
+      ORIGIN (agent, 2026-12-30 10:50): a finished review waited 18 minutes for a person to look; reported by the advisor, the code read by product on main d2cc1d304ef.
+
+      ## Problem
+
+      A reviewer writes its finished verdict as `draft.json` into its launch folder. The program that started the reviewer records it after the reviewer ends (aida-cli-lib/src/queue_cmd/work.rs ~8820-8880). When that program ends first, nobody records the draft. It stays in the review checkout as the only copy of the findings, and the change waits without an alarm.
+
+      The checkout is kept: `unconsumed_drafts` and `unconsumed_draft_retention` (review_draft.rs ~281-330) find such a draft. But only the clean-up of a checkout asks them (work.rs ~4302, ~4540), and the refusal text of the same program (~8864). Nothing looks for a draft whose program is gone.
+
+      BUG-2829 and BUG-2993 repaired two causes of a refused draft. BUG-2684 made the clean-up keep it. This is the case where no program is left to record it.
+
+      ## Acceptance
+
+      - [ ] A finished review draft whose starting program and reviewer are both proven gone is noticed when the next review of that change starts: it is copied to a place the clean-up leaves alone, and one line, once, names the change, the commit and the place of the unproven findings.
+      - [ ] The change then counts as not reviewed. A lease or claim of the dead program does not keep it from a new review. The limit of three attempts at one commit stays; its message names the places of the findings that were left.
+      - [ ] While the starting program still runs, or when that can not be told, the checkout is kept as before: nothing is copied, nothing is reported, no second review starts.
+      - [ ] A draft that was left behind is never recorded as a verdict, by nobody.
+      - [ ] A draft for a commit that is no longer the head is copied, and not reported.
+      - [ ] A killed and a living starting program are each tested through the real command, the other cases at the function.
+
+      A sketch comes first: this touches how verdicts are recorded, and who may record one for somebody else.
+
+
+      DECISION (agent, 2026-12-30): no late recording; a new review instead.
+      Why: the case is rare, a new review costs about 20 minutes, and a second way to record a verdict would be trust code to guard for ever.
+
+      DECISION (agent, 2026-12-30 21:42): not noticed within ten minutes, but at the next review; the limit of three attempts stays.
+      Why: the smaller change needs no watcher of its own, and the limit protects against endless paid reviews.
 filed_at:
   code_sha: 48ef6170e9a5c003d943489fe9a6cc4132a0c674
   branch: main
