@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T01:02:16.798265940Z
+modified_at: 2026-12-31T01:06:46.531433783Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -744,6 +744,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: STORY-4658 — FAIL. Round 1, full landed diff from protected main 27c000cd60767d86abbdc5860b2a5310bf72e121 to cd8d1e2c4920bd16f9ee725cd6f9415b58ea448a. Attributed against merge base 72c9f92608fab725d90eaadc1c8271e957d04e41. The head is five commits behind. The overlapping scripts/store-writers.toml edits inventory both new rollback writes and the renamed end_run wrapper. No finding depends on the intervening base changes. CI pending at review time (fast gates and compile). Source inspection only, no local tests or builds.. No triage reason was given.'
   created_at: 2026-12-31T01:02:16.798261856Z
   modified_at: 2026-12-31T01:02:16.798261856Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9a2-9d61-78f0-a2cf-0135a713ef87
+  author: joe
+  content: 'ADVISOR 2026-12-30: brief of slice 2, round 2 signed, sha d7745d096bd2 (seven points and the advisory claim).'
+  created_at: 2026-12-31T01:06:46.531433783Z
+  modified_at: 2026-12-31T01:06:46.531433783Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
