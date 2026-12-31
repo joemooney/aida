@@ -9,6 +9,6 @@ note: 6803 needed a new full run (merge commit remade by GitHub), about 00:00
 due_since: 2026-12-31T06:48:10.412020423Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2026-12-31T06:44:27.258841866Z
+  trip_id: landing-drought@2026-12-31T06:58:00.839340235Z
   job: landing-drought
   error: 'exit 1: '
