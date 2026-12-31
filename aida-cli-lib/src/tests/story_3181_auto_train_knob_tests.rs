@@ -1768,3 +1768,328 @@ fn story_3181_late_policy_checks_a_later_car_again_on_a_retry() {
         late_policy_refused(f, result, "(STORY-2220 is guided); a human ships it", 1);
     });
 }
+
+// trace:BUG-3162 | ai:codex
+mod bug_3162 {
+    use super::*;
+    use crate::ci_startup_monitor::{TEST_CLOCK, TEST_EXHAUSTED};
+    use crate::review_watch::train::{run_passes, train_wanted, Refusals};
+    use std::time::{Duration, Instant};
+
+    fn calls(root: &Path) -> Vec<String> {
+        let path = root.join("transport-calls");
+        let log = fs::read_to_string(&path).unwrap_or_default();
+        fs::write(path, "").unwrap();
+        log.lines().map(str::to_owned).collect()
+    }
+
+    fn fixture(test: impl FnOnce(&Fixture, Value)) {
+        drive_case(true, true, |f, _| {
+            prepare_scan(f);
+            let root = f.root();
+            let mut state = transport_state(f);
+            state["count_look"] = json!(true);
+            state["prs"].as_object_mut().unwrap().remove("12");
+            save(root, &state);
+            calls(root);
+            test(f, state);
+        });
+    }
+
+    // trace:BUG-3162 | ai:codex
+    #[test]
+    fn bug_3162_restore_look() {
+        fixture(|f, mut state| {
+            use crate::forge_lookup::LookScope;
+            let root = f.root();
+            let repo = crate::review_watch::forge::Repository::load(root).unwrap();
+            let _look = LookScope::enter();
+            let original = repo.change(root, 11).unwrap();
+            state["prs"]["11"]["baseRefName"] = json!("x");
+            save(root, &state);
+            assert_eq!(calls(root).len(), 1);
+            for fail in [false, true] {
+                let guarded = || -> anyhow::Result<()> {
+                    let _fresh = LookScope::suspend();
+                    repo.change(root, 11)?;
+                    repo.change(root, 11)?;
+                    anyhow::ensure!(!fail, "guarded failure");
+                    Ok(())
+                };
+                assert_eq!(guarded().is_err(), fail);
+                assert_eq!(calls(root).len(), 2);
+                assert_eq!(repo.change(root, 11).unwrap().base, original.base);
+                assert!(calls(root).is_empty());
+            }
+        });
+    }
+
+    #[test]
+    fn bug_3162_retarget() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        fixture(|f, mut state| {
+            let root = f.root();
+            std::env::set_current_dir(root).unwrap();
+            fs::write(root.join("moved"), "main moved").unwrap();
+            commit(root, "main moves");
+            g(root, &["push", "-q", "origin", "main"]);
+            let branch = state["prs"]["11"]["headRefName"].as_str().unwrap();
+            g(root, &["checkout", "-q", branch]);
+            g(
+                root,
+                &["merge", "-q", "--no-ff", "-m", "Merge main", "main"],
+            );
+            let head = g(root, &["rev-parse", "HEAD"]);
+            g(root, &["push", "-q", "origin", branch]);
+            g(root, &["checkout", "-q", "main"]);
+            g(
+                f._origin.path(),
+                &["update-ref", "refs/pull/11/head", &head],
+            );
+            state["prs"]["11"]["headRefOid"] = json!(head);
+            save(root, &state);
+            let activity = root.join(".aida/advisor-activity.jsonl");
+            let ledger = ledger::store::ledger_file(root, ledger::ChangeKey::pr(11));
+            assert!(train_wanted(root, &mut Refusals::default()).unwrap());
+            let applied = fs::read_to_string(&activity).unwrap();
+            assert!(applied.contains("pr-merge-approval-carried-over"));
+            let proof = fs::read_to_string(&ledger).unwrap();
+            assert!(proof.contains("carried-over"));
+            calls(root);
+
+            state["retarget_after_proof_base"] = json!(true);
+            save(root, &state);
+            let start = Instant::now();
+            assert!(!train_wanted(root, &mut Refusals::default()).unwrap());
+            assert!(start.elapsed() < Duration::from_secs(60));
+            assert_eq!(transport_state(f)["prs"]["11"]["baseRefName"], "x");
+            let log = calls(root);
+            let base = log
+                .iter()
+                .position(|s| s.ends_with("-q .baseRefName"))
+                .unwrap();
+            assert!(log[..base].iter().any(|s| s.contains("state,title,author")));
+            assert!(log[base + 1..]
+                .iter()
+                .any(|s| s.contains("state,title,author")));
+            assert_eq!(fs::read_to_string(activity).unwrap(), applied);
+            assert_eq!(fs::read_to_string(ledger).unwrap(), proof);
+        });
+    }
+
+    #[test]
+    fn bug_3162_idle_and_monitor() {
+        fixture(|f, mut state| {
+            let root = f.root();
+            let mut row = state["prs"]["11"].take();
+            row["baseRefName"] = json!("other");
+            for id in 1..=13 {
+                row["number"] = json!(id);
+                state["prs"][id.to_string()] = row.clone();
+            }
+            save(root, &state);
+            let config = root.join(".aida/config.toml");
+            let body = fs::read_to_string(&config).unwrap();
+            fs::write(
+                config,
+                format!("{body}\n[notify]\ncommand = \"/bin/true\"\n"),
+            )
+            .unwrap();
+            commit(root, "Enable notifications");
+            g(root, &["push", "-q", "origin", "main"]);
+            let start = Instant::now();
+            TEST_CLOCK.set(Some(start));
+            let mut refused = Refusals::default();
+            let mut tick = 0;
+            let result = run_passes(
+                root,
+                0,
+                || {
+                    assert!(!train_wanted(root, &mut refused)?);
+                    let log = calls(root);
+                    let monitor = log
+                        .iter()
+                        .filter(|s| s.starts_with("api rate_limit"))
+                        .count();
+                    assert_eq!(monitor, [1, 0, 0, 1, 1, 0][tick]);
+                    assert_eq!(
+                        log.iter()
+                            .filter(|s| s.contains("/actions/workflows/"))
+                            .count(),
+                        [7, 0, 0, 0, 7, 0][tick]
+                    );
+                    match tick {
+                        0 => assert_eq!(log.len(), 26, "{log:?}"), // startup
+                        1 | 2 => {
+                            assert!(log.len() <= 3);
+                            assert_eq!(log.len(), 1, "{log:?}");
+                            assert!(log[0].starts_with("pr list"));
+                        }
+                        3 => assert_eq!(log.len(), 3, "{log:?}"), // exhausted
+                        4 => {
+                            assert_eq!(log.len(), 25, "{log:?}"); // retry
+                            refused.expire_one();
+                        }
+                        5 => assert_eq!(log.len(), 2, "{log:?}"), // rejudge
+                        _ => unreachable!(),
+                    }
+                    TEST_EXHAUSTED.set(tick == 2);
+                    tick += 1;
+                    TEST_CLOCK.set(Some(
+                        start + Duration::from_secs([0, 1, 599, 600, 601, 602, 603][tick]),
+                    ));
+                    if tick == 6 {
+                        crate::review_watch::stop_test_loops(root);
+                    }
+                    Ok(false)
+                },
+                || panic!("idle train"),
+            );
+            assert!(result
+                .unwrap_err()
+                .to_string()
+                .contains("test fixture stopped"));
+            for _ in 0..2 {
+                crate::notify::handle_notify_command(root, &crate::cli::NotifyCommand::Check)
+                    .unwrap();
+                assert_eq!(
+                    calls(root)
+                        .iter()
+                        .filter(|s| s.contains("/actions/workflows/"))
+                        .count(),
+                    7
+                );
+            }
+        });
+    }
+
+    fn run_look(f: &Fixture, mut after: impl FnMut(&[String])) {
+        let root = f.root();
+        let mut began = false;
+        let mut refused = Refusals::default();
+        let result = run_passes(
+            root,
+            0,
+            || {
+                assert!(train_wanted(root, &mut refused).unwrap());
+                Ok(true)
+            },
+            || {
+                began = true;
+                after(&calls(root));
+                crate::review_watch::stop_test_loops(root);
+                Ok(())
+            },
+        );
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("test fixture stopped"));
+        assert!(began);
+    }
+
+    #[test]
+    fn bug_3162_one_answer() {
+        fixture(|f, _| {
+            run_look(f, |log| {
+                let mut unique = std::collections::HashSet::new();
+                for line in log {
+                    if !unique.insert(line) {
+                        assert!(line.contains("state,title,author"), "duplicate {line}");
+                    }
+                }
+                assert_eq!(unique.len(), 14);
+                assert_eq!(log.len(), 17, "{log:?}");
+                assert_eq!(
+                    log.iter().filter(|s| s.contains("/actions/runs/")).count(),
+                    6
+                );
+                let forge = GitHubForge::new(f.root());
+                f.live(&forge).gate(11).unwrap();
+                let pass = calls(f.root());
+                assert_eq!(pass.len(), 40, "{pass:?}");
+                for question in log
+                    .iter()
+                    .filter(|s| s.starts_with("pr view") || s.starts_with("api "))
+                {
+                    assert!(pass.contains(question), "missing {question}");
+                }
+            });
+        });
+    }
+
+    #[test]
+    fn bug_3162_fresh_pass_hold() {
+        fresh_pass("hold", "url,state,headRefOid,labels");
+    }
+
+    #[test]
+    fn bug_3162_fresh_pass_head() {
+        fresh_pass("head", "state,title,author");
+    }
+
+    #[test]
+    fn bug_3162_fresh_pass_red() {
+        fresh_pass("red", "check-runs");
+    }
+
+    fn fresh_pass(change: &str, question: &str) {
+        fixture(|f, mut state| {
+            let root = f.root();
+            run_look(f, |log| {
+                assert!(log.iter().any(|s| s.contains("check-runs")));
+                let pr = &mut state["prs"]["11"];
+                match change {
+                    "hold" => pr["labels"] = json!([{"name":crate::merge_hold::HOLD_LABEL}]),
+                    "head" => pr["headRefOid"] = json!("f".repeat(40)),
+                    _ => state["ci"] = json!("failure"),
+                }
+                save(root, &state);
+                let forge = GitHubForge::new(root);
+                let why = f.live(&forge).gate(11).unwrap_err();
+                let pass = calls(root);
+                assert!(
+                    pass.iter().any(|s| s.contains(question)),
+                    "{change}: {why} {pass:?}"
+                );
+                if change == "red" {
+                    assert!(why.contains("CI is not green"), "{why}");
+                }
+                if change == "hold" {
+                    assert!(why.contains("merge hold"), "{why}");
+                }
+            });
+        });
+    }
+
+    #[test]
+    fn bug_3162_failed_answer_and_scope() {
+        fixture(|f, mut state| {
+            let root = f.root();
+            let repo = crate::review_watch::forge::Repository::load(root).unwrap();
+            let scope = crate::forge_lookup::LookScope::enter();
+            state["prs"]["11"]["state"] = json!("invalid");
+            save(root, &state);
+            assert!(repo.change(root, 11).is_err());
+            state["prs"]["11"]["state"] = json!("OPEN");
+            save(root, &state);
+            repo.change(root, 11).unwrap();
+            repo.change(root, 11).unwrap();
+            assert_eq!(calls(root).len(), 2);
+            std::thread::scope(|s| s.spawn(|| repo.change(root, 11)).join().unwrap().unwrap());
+            assert_eq!(calls(root).len(), 1);
+            drop(scope);
+            state["prs"]["11"]["state"] = json!("invalid");
+            save(root, &state);
+            assert!(train_wanted(root, &mut Refusals::default()).is_err());
+            state["prs"]["11"]["state"] = json!("OPEN");
+            save(root, &state);
+            calls(root);
+            repo.change(root, 11).unwrap();
+            repo.change(root, 11).unwrap();
+            assert_eq!(calls(root).len(), 2);
+        });
+    }
+}

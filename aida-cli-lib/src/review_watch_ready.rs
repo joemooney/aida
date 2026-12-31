@@ -514,6 +514,8 @@ impl Evidence for Live<'_> {
         &self,
         change: &forge::Change,
     ) -> std::result::Result<Approval, crate::pr_train::MemberGateError> {
+        // trace:BUG-3162 | ai:codex
+        let _fresh = crate::forge_lookup::LookScope::suspend();
         use crate::forge_observed::Observed;
         use crate::pr_train::MemberGateError::{Refused, Unavailable};
         let (_, _, ids) = crate::gate::approval::merge_approval_subject(

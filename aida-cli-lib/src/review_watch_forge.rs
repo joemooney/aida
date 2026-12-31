@@ -465,11 +465,19 @@ impl Repository {
         anyhow::bail!("incomplete forge discovery")
     }
     pub fn change(&self, root: &Path, id: u64) -> Result<Change> {
-        let value = self.json(root, Some(id), 1)?;
-        let change = parse_change(&value, self.kind == ForgeKind::GitLab)?
-            .context("change is closed or draft; no review started")?;
-        anyhow::ensure!(change.id == id, "forge returned the wrong change identity");
-        Ok(change)
+        // trace:BUG-3162 | ai:codex
+        crate::forge_lookup::look_read(
+            |look| &mut look.changes,
+            root,
+            || format!("{}#{id}", self.identity),
+            || {
+                let value = self.json(root, Some(id), 1)?;
+                let change = parse_change(&value, self.kind == ForgeKind::GitLab)?
+                    .context("change is closed or draft; no review started")?;
+                anyhow::ensure!(change.id == id, "forge returned the wrong change identity");
+                Ok(change)
+            },
+        )
     }
     /// Probe the change against its base; returns the base tip it judged.
     // trace:BUG-2566 | ai:claude — a conflict receipt records this tip.
@@ -570,7 +578,13 @@ impl Repository {
         if gitlab {
             crate::forge::gitlab_commit_checks(&self.project, sha, &mut api)
         } else {
-            crate::forge::github_commit_checks(&self.project, sha, &mut api)
+            // trace:BUG-3162 | ai:codex
+            crate::forge_lookup::look_read(
+                |look| &mut look.checks,
+                root,
+                || sha.to_owned(),
+                || crate::forge::github_commit_checks(&self.project, sha, &mut api),
+            )
         }
     }
     /// Fetch by remote name, never by URL: a stored `user:token@` origin then

@@ -3117,6 +3117,71 @@ pub(crate) fn github_open_changes_detailed(
 }
 
 impl GitHubForge {
+    // trace:BUG-3162 | ai:codex
+    fn read_metadata(
+        &self,
+        id: u64,
+        sink: &mut dyn crate::network_retry::RetrySink,
+    ) -> Result<ChangeMetadata> {
+        // One superset read for every scalar caller (reconcile's `state`, the
+        // reviewer pre-flight's refs/draft/cross-repo, credit's `title`).
+        // Resolved via `resolve_gh_binary` (BUG-74/79 PATH-walk + test
+        // override) and retry-wrapped (BUG-286) to match the call sites this
+        // consolidates.
+        let gh = crate::resolve_gh_binary().ok_or_else(|| {
+            anyhow::anyhow!("`gh` not on PATH — install from https://cli.github.com/")
+        })?;
+        let id_str = id.to_string();
+        let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
+        let label = format!("gh pr view {id} --json metadata");
+        let project_root = self.project_root.clone();
+        // A scoped read deadline (`train --check --timeout`, whose approval
+        // gate reads the base through here) bounds every attempt and the
+        // backoff between them. trace:TASK-3792 | ai:claude
+        let out = crate::network_retry::retry_output(
+            &label,
+            &cfg,
+            sink,
+            crate::forge_lookup::forge_lookup_deadline(),
+            || {
+                // The final verified-train gate also uses this legacy reader.
+                // Checkpoint every attempt, including retries after transport errors.
+                // trace:STORY-2401 | ai:codex
+                crate::pr_train::before_train_forge_call("GitHub metadata attempt")
+                    .map_err(std::io::Error::other)?;
+                let mut c = Command::new(&gh);
+                c.current_dir(&project_root).args([
+                    "pr",
+                    "view",
+                    &id_str,
+                    "--json",
+                    "state,title,author,mergedAt,baseRefName,headRefName,headRefOid,isCrossRepository,headRepository,isDraft",
+                ]);
+                if let Some(repo) = &self.metadata_repo {
+                    c.env_remove("GH_REPO").args(["-R", repo]);
+                }
+                let out = crate::forge_lookup::deadline_output(
+                    c,
+                    crate::process_retry::command_output_retrying_etxtbsy,
+                )?;
+                // Stop before the usual transient retry. trace:BUG-3162 | ai:codex
+                if crate::review_watch::forge::rate_refusal(&out) {
+                    return Err(std::io::Error::other("API rate limit"));
+                }
+                Ok(out)
+            },
+        )
+        .context("could not invoke `gh pr view`")?;
+        anyhow::ensure!(
+            out.status.success(),
+            "gh pr view failed for #{id}: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        );
+        let json: serde_json::Value = serde_json::from_slice(&out.stdout)
+            .with_context(|| format!("`gh pr view {id}` returned non-JSON output"))?;
+        Ok(parse_gh_change_metadata(&json))
+    }
+
     fn commit_checks_for(&self, sha: &str, verify_jobs: bool) -> Result<CommitChecks> {
         // trace:STORY-1689 | ai:claude
         anyhow::ensure!(
@@ -3129,7 +3194,16 @@ impl GitHubForge {
         let mut api =
             |endpoint: &str| commit_ci_api_read(&gh, &self.project_root, endpoint, verify_jobs);
         // `gh api` fills `{owner}/{repo}` from this checkout's repository.
-        github_checks_with_attempts("{owner}/{repo}", sha, &mut api, verify_jobs)
+        // trace:BUG-3162 | ai:codex
+        if verify_jobs {
+            return github_checks_with_attempts("{owner}/{repo}", sha, &mut api, true);
+        }
+        crate::forge_lookup::look_read(
+            |look| &mut look.checks,
+            &self.project_root,
+            || sha.to_owned(),
+            || github_commit_checks("{owner}/{repo}", sha, &mut api),
+        )
     }
 }
 
@@ -3692,17 +3766,30 @@ impl Forge for GitHubForge {
             return Observed::Transient("gh executable unavailable".into());
         };
         let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
-        observe_metadata_with_retry(id, &cfg, sink, || {
-            crate::pr_train::before_train_forge_call("GitHub metadata").ok()?;
-            let mut cmd = Command::new(&gh);
-            cmd.current_dir(&self.project_root).args([
+        // trace:BUG-3162 | ai:codex
+        let mut read = || {
+            observe_metadata_with_retry(id, &cfg, sink, || {
+                crate::pr_train::before_train_forge_call("GitHub metadata").ok()?;
+                let mut cmd = Command::new(&gh);
+                cmd.current_dir(&self.project_root).args([
                 "pr", "view", &id.to_string(), "--json",
                 "state,title,author,mergedAt,baseRefName,headRefName,headRefOid,isCrossRepository,headRepository,isDraft",
             ]).stdin(std::process::Stdio::null());
-            crate::with_forge_lookup_timeout(std::time::Duration::from_secs(15), || {
-                crate::forge_lookup_output(cmd).ok().flatten()
+                crate::with_forge_lookup_timeout(std::time::Duration::from_secs(15), || {
+                    crate::forge_lookup_output(cmd).ok().flatten()
+                })
             })
-        })
+        };
+        let result = crate::forge_lookup::look_read(
+            |look| &mut look.metadata,
+            &self.project_root,
+            || id.to_string(),
+            || match read() {
+                Observed::Known(Ok(meta)) => Ok(meta),
+                other => Err(other),
+            },
+        );
+        result.map_or_else(|other| other, |meta| Observed::Known(Ok(meta)))
     }
 
     // trace:BUG-2515 | ai:codex
@@ -3728,63 +3815,16 @@ impl Forge for GitHubForge {
         id: u64,
         sink: &mut dyn crate::network_retry::RetrySink,
     ) -> Result<ChangeMetadata> {
-        // One superset read for every scalar caller (reconcile's `state`, the
-        // reviewer pre-flight's refs/draft/cross-repo, credit's `title`).
-        // Resolved via `resolve_gh_binary` (BUG-74/79 PATH-walk + test
-        // override) and retry-wrapped (BUG-286) to match the call sites this
-        // consolidates.
-        let gh = crate::resolve_gh_binary().ok_or_else(|| {
-            anyhow::anyhow!("`gh` not on PATH — install from https://cli.github.com/")
-        })?;
-        let id_str = id.to_string();
-        let cfg = crate::network_retry::RetryConfig::load(&self.project_root);
-        let label = format!("gh pr view {id} --json metadata");
-        let project_root = self.project_root.clone();
-        // A scoped read deadline (`train --check --timeout`, whose approval
-        // gate reads the base through here) bounds every attempt and the
-        // backoff between them. trace:TASK-3792 | ai:claude
-        let out = crate::network_retry::retry_output(
-            &label,
-            &cfg,
-            sink,
-            crate::forge_lookup::forge_lookup_deadline(),
-            || {
-                // The final verified-train gate also uses this legacy reader.
-                // Checkpoint every attempt, including retries after transport errors.
-                // trace:STORY-2401 | ai:codex
-                crate::pr_train::before_train_forge_call("GitHub metadata attempt")
-                    .map_err(std::io::Error::other)?;
-                let mut c = Command::new(&gh);
-                c.current_dir(&project_root).args([
-                    "pr",
-                    "view",
-                    &id_str,
-                    "--json",
-                    "state,title,author,mergedAt,baseRefName,headRefName,headRefOid,isCrossRepository,headRepository,isDraft",
-                ]);
-                if let Some(repo) = &self.metadata_repo {
-                    c.env_remove("GH_REPO").args(["-R", repo]);
-                }
-                let out = crate::forge_lookup::deadline_output(
-                    c,
-                    crate::process_retry::command_output_retrying_etxtbsy,
-                )?;
-                // Stop before the usual transient retry. trace:BUG-3162 | ai:codex
-                if crate::review_watch::forge::rate_refusal(&out) {
-                    return Err(std::io::Error::other("API rate limit"));
-                }
-                Ok(out)
+        // trace:BUG-3162 | ai:codex
+        crate::forge_lookup::look_read(
+            |look| &mut look.metadata,
+            &self.project_root,
+            || match &self.metadata_repo {
+                Some(repo) => format!("{repo}#{id}"),
+                None => id.to_string(),
             },
+            || self.read_metadata(id, sink),
         )
-        .context("could not invoke `gh pr view`")?;
-        anyhow::ensure!(
-            out.status.success(),
-            "gh pr view failed for #{id}: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        );
-        let json: serde_json::Value = serde_json::from_slice(&out.stdout)
-            .with_context(|| format!("`gh pr view {id}` returned non-JSON output"))?;
-        Ok(parse_gh_change_metadata(&json))
     }
 
     // trace:TASK-963 | ai:claude

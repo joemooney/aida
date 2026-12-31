@@ -728,23 +728,39 @@ impl std::fmt::Display for BudgetExhausted {
 }
 impl std::error::Error for BudgetExhausted {}
 
+// trace:BUG-3162 | ai:codex
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_CLOCK: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
+    pub(crate) static TEST_EXHAUSTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub(crate) fn now() -> std::time::Instant {
+    #[cfg(test)]
+    if let Some(now) = TEST_CLOCK.get() {
+        return now;
+    }
+    std::time::Instant::now()
+}
+
 /// Called by the supervised train and explicit notify checks. Errors retain prior
 /// episodes: unreadable forge data never proves recovery.
-pub(crate) fn check(root: &Path) -> Result<()> {
+pub(crate) fn check(root: &Path) -> Result<bool> {
     // Unit tests drive `observe` through API-shaped ports; never contact the
     // live forge from notification or train unit-test callers.
-    if cfg!(test) {
-        return Ok(());
+    #[cfg(test)]
+    if TEST_CLOCK.get().is_none() {
+        return Ok(false);
     }
     let Some(body) = crate::trusted_config::read_trusted_config_toml(root) else {
-        return Ok(());
+        return Ok(false);
     };
     let config_toml: toml::Value = toml::from_str(&body)?;
     // Alerts go to `[notify] command` and every `[seat_health] push_commands`
     // channel. Do not observe or advance backoff when neither is configured.
     // trace:BUG-2689 | ai:claude
     if !crate::notify::alert_transport_configured(&body)? {
-        return Ok(());
+        return Ok(false);
     }
     let config: Config = config_toml
         .get("ci_startup")
@@ -760,7 +776,7 @@ pub(crate) fn check(root: &Path) -> Result<()> {
     let kind = crate::forge::read_forge_config(root)
         .or_else(|| crate::forge::origin_url(root).map(|u| crate::forge::detect_forge_kind(&u)));
     if kind != Some(crate::forge::ForgeKind::GitHub) {
-        return Ok(());
+        return Ok(false);
     }
     let dir = root.join(".aida");
     std::fs::create_dir_all(&dir)?;
@@ -770,12 +786,12 @@ pub(crate) fn check(root: &Path) -> Result<()> {
         .write(true)
         .open(dir.join("ci-startup.lock"))?;
     if lock.try_lock_exclusive().is_err() {
-        return Ok(());
+        return Ok(false);
     }
     if let Some(reason) = crate::forge::watcher_backoff(root, crate::forge::ForgeKind::GitHub, None)
     {
         eprintln!("CI startup monitor: {reason}");
-        return Ok(());
+        return Ok(false);
     }
     let path = dir.join("ci-startup.json");
     let mut state: State = match std::fs::read(&path) {
@@ -785,6 +801,10 @@ pub(crate) fn check(root: &Path) -> Result<()> {
     };
     let deadline = std::time::Instant::now() + Duration::from_secs(40);
     let within = || -> Result<()> {
+        #[cfg(test)]
+        if TEST_EXHAUSTED.get() {
+            return Err(BudgetExhausted.into());
+        }
         if std::time::Instant::now() >= deadline {
             return Err(BudgetExhausted.into());
         }
@@ -826,7 +846,8 @@ pub(crate) fn check(root: &Path) -> Result<()> {
         send: &mut send,
         persist: &mut persist,
     };
-    observe(&mut port, &config, &mut state, Utc::now().timestamp())
+    observe(&mut port, &config, &mut state, Utc::now().timestamp())?;
+    Ok(true)
 }
 
 #[cfg(all(test, unix))]
