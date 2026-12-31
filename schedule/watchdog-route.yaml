@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'advisor session compactions: known, rotation tonight'
+due_since: 2026-12-31T08:24:09.077461029Z
+due_reason: on CronJobFailed:watchdog
+due_failure:
+  trip_id: watchdog@2026-12-31T08:20:32.009054015Z
+  job: watchdog
+  error: 'exit 1: '
