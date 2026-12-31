@@ -1,14 +1,8 @@
 job: mail-backlog-guard-route-advisor
-last_run: 2026-12-30T23:32:43.390901299Z
+last_run: 2026-12-31T13:36:24.740463197Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'advisor: unread [request] from review-watch, 32m old: PR-6808: ready to ship'
-due_since: 2026-12-31T13:35:44.801955237Z
-due_reason: on CronJobFired:mail-backlog-guard-route-advisor
-due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2026-12-31T13:35:44Z
-  job: mail-backlog
-  error: 'advisor: unread [request] from review-watch, 32m old: PR-6808: ready to ship'
+note: 'all four read: 6808 landed in 6824, stalls handled, hygiene names the known session'
