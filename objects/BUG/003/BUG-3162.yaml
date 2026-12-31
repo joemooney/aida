@@ -28,8 +28,13 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T13:17:58.367301262Z
+modified_at: 2026-12-31T13:23:07.506405586Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:1a7c8aae
+- deferred-comment:finding-hash:8f5a99c2
+- deferred-comment:finding-hash:f10a9468
+- deferred-comment:finding-hash:f58e9b97
 comments:
 - id: 01a2cc2d-b09a-7c72-aa85-bd795c68b931
   author: dirtlab
@@ -62,6 +67,54 @@ comments:
   created_at: 2026-12-31T13:17:58.367296862Z
   modified_at: 2026-12-31T13:17:58.367296862Z
   session_id: 01a2cbc370d6
+- id: 01a2cc44-be9c-7623-a39b-fe2f08a6b5ad
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f10a9468
+
+    from-review:PR-6825
+    Reviewed sha: 60309e2904f9652b2676784b362d18899d10e238
+
+    BUG-3162 AC1, 'A pass of the review watch over 13 open requests whose reviews are recorded or running starts at most 3 GitHub calls, counted by a test with a counting `gh`.' The changed report guard and deferral lookup save two reads but do not meet the recorded case. With 13 distinct approved heads and no recent report, even before readiness, review_watch.rs:2710 calls dispatch_carried_approval for each. gate/merge_hold_core.rs:1149 reads fresh metadata and then the unguarded subject for each unchanged head. That is already 28 calls including budget and list. The counting fixture at task_1993_review_watch_tests.rs:7749 expects seven for a single approval. Add a 13-recorded fixture and address the remaining calls without weakening live gates. The pinned base also exceeds three.
+  created_at: 2026-12-31T13:23:07.036619144Z
+  modified_at: 2026-12-31T13:23:07.036619144Z
+  session_id: 01a2cc405c12
+- id: 01a2cc44-bf39-7072-95a2-1d51f1e542cf
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8f5a99c2
+
+    from-review:PR-6825
+    Reviewed sha: 60309e2904f9652b2676784b362d18899d10e238
+
+    BUG-3162 AC4, 'After GitHub refuses for the allowance, the next pass of the watch begins no sooner than 60 seconds later'. With interval 1, a healthy budget and gh pr list exiting nonzero with 'You have exceeded a secondary rate limit. (HTTP 403)', review_watch_forge.rs:60 matches only the case-sensitive substring 'API rate limit'. The ordinary discovery-error branch in review_watch.rs:3972 waits one second. The same gap applies to an HTTP 429 without that phrase. The base also used the normal interval. Cover these forms in the counting fixture.
+  created_at: 2026-12-31T13:23:07.193012554Z
+  modified_at: 2026-12-31T13:23:07.193012554Z
+  session_id: 01a2cc405c12
+- id: 01a2cc44-bfd4-77b2-9c92-75084e41dbfc
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:1a7c8aae
+
+    from-review:PR-6825
+    Reviewed sha: 60309e2904f9652b2676784b362d18899d10e238
+
+    BUG-3162 AC4, 'the log has one line for the refusal, not one for each request.' Let the first carry-over identity read succeed and the next gh pr view for the subject return 'API rate limit exceeded for account'. forge.rs:3773 converts it to an API rate limit I/O error. pr_service.rs:470 prints the full warning for that PR before review_watch.rs:2711 detects the flag and logs the stopped pass. This gives two refusal lines. The fixture refuses the first view, bypassing this path. Test a refusal on the second view and suppress the redundant warning within the watch.
+  created_at: 2026-12-31T13:23:07.348897151Z
+  modified_at: 2026-12-31T13:23:07.348897151Z
+  session_id: 01a2cc405c12
+- id: 01a2cc44-c072-78a0-ba54-f9fc77cfc57d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:f58e9b97
+
+    from-review:PR-6825
+    Reviewed sha: 60309e2904f9652b2676784b362d18899d10e238
+
+    BUG-3162 AC6 hardening — a successful open-list command returning [{"state":"OPEN"}] gives no usable branch evidence. status_prs.rs:1955 silently skips the row and returns Some(empty). If the per-head call then fails, :3010 already marked the head queried and :3193 still emits a detection and writes a seen marker with state absent. Treat an unusable listing as unknown and cover this alongside the nonzero-exit fixture.
+  created_at: 2026-12-31T13:23:07.506402295Z
+  modified_at: 2026-12-31T13:23:07.506402295Z
+  session_id: 01a2cc405c12
 history:
 - id: 01a2cbbb-2b8b-7923-aa5c-8d98beeac0c5
   author: joe
