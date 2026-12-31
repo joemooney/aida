@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c567-6757-7b21-beb7-884965c16d40
+  position: -2702000
+  added_by: role:implementer
+  note: 'PR 6783: review of 4548ce87: older verdict form, finished delivery, reviewer that ends without a verdict'
+  added_at: 2026-12-31T19:11:55.320730415Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c323-a0af-79d2-b68a-afcb09748084
   position: -2701000
   added_by: role:implementer
