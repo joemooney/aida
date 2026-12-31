@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: 'none stalled: 6831 approved, landing'
+due_since: 2026-12-31T16:48:01.929187121Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T16:46:00.315268798Z
+  job: stalled-reviews
+  error: 'exit 1: '
