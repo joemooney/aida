@@ -1,0 +1,36 @@
+id: 01a2cdcd-7b7a-7e63-9683-6dc41b179542
+spec_id: STORY-04d931195d3a4224a6f4fe9bf7f1f9c1-025
+title: 'Review PR-6842: [AI:codex] feat(queue): a paused project refuses a named change before it is queued (Refs STORY-4658)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2ccff`) for branch `story-4658-ask-first`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6842>
+  - Branch: `story-4658-ask-first` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - STORY-4658
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6842` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T20:32:05.498432105Z
+modified_at: 2026-12-31T20:32:05.498432105Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 57ab1b8e8207c80d59568a3965f7d6420e993484
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 57ab1b8e820
+  session: 01a2ccff8572
