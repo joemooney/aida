@@ -22,8 +22,14 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T03:27:51.276936271Z
+modified_at: 2026-12-31T03:34:44.872702422Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:309f9caf
+- deferred-comment:finding-hash:3a74f301
+- deferred-comment:finding-hash:7293ad07
+- deferred-comment:finding-hash:8bca1ae8
+- deferred-comment:finding-hash:ffca9e13
 relationships:
 - rel_type:
     custom: implemented-by
@@ -84,6 +90,66 @@ comments:
   created_at: 2026-12-31T03:27:51.276931454Z
   modified_at: 2026-12-31T03:27:51.276931454Z
   session_id: 01a2c98c2655
+- id: 01a2ca2a-0e50-7793-8673-a744abe18c9a
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:3a74f301
+
+    from-review:BUG-3130
+    Reviewed sha: 32f11bb67a00a9aea6794f9b6ab25176c144cf49
+
+    BUG-3130 AC1 says “The drive says so in one line and names the command that marks it ready.” With fresh receipt PR-77 and an inconclusive preflight that leaves the PR open under a merge hold, phase-1 recovery finds the draft. phase_driver_trait.rs:1432–1435 prints only “PR-77 stays a draft for manual review.” The subsequent Failed hint at auto_complete.rs:2248 names session resume. The new branch drops the forge-specific ready command in both output modes. Include the appropriate command and preserve the preflight diagnostic. Main 2eec1f8d74f3 attempted readiness here.
+  created_at: 2026-12-31T03:34:43.536401460Z
+  modified_at: 2026-12-31T03:34:43.536401460Z
+  session_id: 01a2ca24d753
+- id: 01a2ca2a-0f91-76d3-8b2f-591dbaafd1a1
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:ffca9e13
+
+    from-review:BUG-3130
+    Reviewed sha: 32f11bb67a00a9aea6794f9b6ab25176c144cf49
+
+    BUG-3130 AC3 says “How the drive goes on with such a request (stop for a person, or ask the lane once more whether the work is finished) is decided on the spec before the code”. The advisor chose a human stop. With a fresh PR-77 receipt, a phase-1 failure containing “database is locked”, successful spec lookup and no pending fast gate, phase_driver_trait.rs:1432 returns None after recognizing Held. auto_complete.rs:4301–4319 and 3577 reclassify CacheLocked and continue into another run_implementer with the configured two retries. Preserve the original failure but stop automatic relaunch once the draft is recognized. Main 2eec1f8d74f3 instead adopted the PR for CI.
+  created_at: 2026-12-31T03:34:43.857341115Z
+  modified_at: 2026-12-31T03:34:43.857341115Z
+  session_id: 01a2ca24d753
+- id: 01a2ca2a-10b7-7d73-825f-2244384694af
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8bca1ae8
+
+    from-review:BUG-3130
+    Reviewed sha: 32f11bb67a00a9aea6794f9b6ab25176c144cf49
+
+    BUG-3130 AC1 says “A draft the host opened because the lane did not declare its work finished stays a draft in a drive.” Let the host successfully open the draft with a local commit and fresh receipt, then fail only the drive’s git log invocation with an I/O error. ship_from_seat.rs:3276 returns Err and the new if let Ok at phase_driver.rs:1048 falls through to mark_change_ready at 1072, the same unsafe action as main 2eec1f8d74f3. Distinguish a confirmed missing object from failure to read available history. The missing-object control does not cover this failure.
+  created_at: 2026-12-31T03:34:44.151545181Z
+  modified_at: 2026-12-31T03:34:44.151545181Z
+  session_id: 01a2ca24d753
+- id: 01a2ca2a-124a-7140-997d-c91f11859795
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:309f9caf
+
+    from-review:BUG-3130
+    Reviewed sha: 32f11bb67a00a9aea6794f9b6ab25176c144cf49
+
+    The new batch branches at auto_complete.rs:5478 and 6151 depend on the held summary prefix. The committed orchestration test checks stderr for drafts and held_reason only for manual holds. The PR describes removing the temporary batch control. Keep serial and pipelined regressions that check the draft reason survives the sidecar, skips serial review, advances to an independent member and excludes the draft from shipped totals. Main 2eec1f8d74f3 had no draft-specific batch branch.
+  created_at: 2026-12-31T03:34:44.554635680Z
+  modified_at: 2026-12-31T03:34:44.554635680Z
+  session_id: 01a2ca24d753
+- id: 01a2ca2a-1388-7b00-8c77-e6289b443feb
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:7293ad07
+
+    from-review:BUG-3130
+    Reviewed sha: 32f11bb67a00a9aea6794f9b6ab25176c144cf49
+
+    Deferred follow-up for the advisor. aida show BUG-3130 reports Done from the publication push. Reset the spec to In Progress before a partial PR lands so BUG-2696 in db_reconcile.rs does not complete it from Refs evidence.
+  created_at: 2026-12-31T03:34:44.872697876Z
+  modified_at: 2026-12-31T03:34:44.872697876Z
+  session_id: 01a2ca24d753
 history:
 - id: 01a2c6c3-bef1-7010-85c0-4f6501eef941
   author: joe
