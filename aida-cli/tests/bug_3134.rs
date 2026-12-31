@@ -178,19 +178,126 @@ fn bug_3134_d_all_rows() {
 }
 
 #[cfg(unix)]
-fn remove(cwd: &Path, row: &Value) {
+fn run_action(cwd: &Path, row: &Value) -> std::process::Output {
     let action = row["action"].as_str().unwrap();
-    let command = action
-        .strip_prefix("Run: ")
-        .unwrap()
-        .strip_suffix(" (the files stay on disk)")
-        .unwrap();
-    let out = Command::new("sh")
+    let rest = action.strip_prefix("Run: ").unwrap();
+    let (command, _) = rest.split_once(" (the files stay on disk)").unwrap();
+    Command::new("sh")
         .current_dir(cwd)
         .args(["-c", command])
         .output()
-        .unwrap();
-    assert!(out.status.success(), "{command}: {out:?}");
+        .unwrap()
+}
+
+#[cfg(unix)]
+fn remove(cwd: &Path, row: &Value) {
+    let out = run_action(cwd, row);
+    assert!(out.status.success(), "{row}: {out:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_3134_deep_folder() {
+    let temp = repo();
+    let root = temp.path();
+    track(root, &["cache.db"]);
+    let expected = check(root, &["cache.db"]);
+    let mut dir = root.to_path_buf();
+    for level in 1..=12 {
+        dir.push("d");
+        fs::create_dir(&dir).unwrap();
+        if [7, 8, 12].contains(&level) {
+            assert_eq!(check(&dir, &["cache.db"]), expected, "{level}");
+        }
+    }
+    // A project of its own between the folder and the checkout is the one that counts.
+    let nested = root.join("d/d");
+    fs::create_dir(nested.join(".aida")).unwrap();
+    fs::write(nested.join(".aida/config.toml"), "").unwrap();
+    track(&nested, &["paused.json"]);
+    remove(&dir, &check(&dir, &["paused.json"])[0]);
+    check(&dir, &[]);
+    assert!(nested.join(".aida/paused.json").is_file());
+    remove(&dir, &expected[0]);
+    check(root, &[]);
+    assert!(root.join(".aida/cache.db").is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_3134_mixed_names() {
+    use std::os::unix::ffi::OsStrExt;
+    let temp = repo();
+    let root = temp.path();
+    let odd = root.join(std::ffi::OsStr::from_bytes(b".aida/bad-\xff"));
+    fs::write(&odd, "").unwrap();
+    track(root, &["cache.db", "a\nb"]);
+    let row = &rows(root)[0];
+    let action = row["action"].as_str().unwrap();
+    let (_, by_hand) = action.split_once("by hand").unwrap();
+    assert!(by_hand.contains("a\\nb") && by_hand.contains("bad-\\xff"));
+    assert!(!by_hand.contains("cache.db"), "{action}");
+    remove(root, row);
+    let row = &rows(root)[0];
+    assert!(!row["summary"].as_str().unwrap().contains("cache.db"));
+    assert!(row["summary"].as_str().unwrap().contains("bad-\\xff"));
+    assert!(root.join(".aida/cache.db").is_file() && odd.is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_3134_other_staged_content() {
+    let temp = repo();
+    let root = temp.path();
+    track(root, &["cache.db", "paused.json"]);
+    git(root, "commit -qm A");
+    let file = root.join(".aida/cache.db");
+    fs::write(&file, "B").unwrap();
+    git(root, "add -f -- .aida/cache.db");
+    fs::write(&file, "C").unwrap();
+    let before = git(root, "ls-files -s");
+    let row = &check(root, &["cache.db", "paused.json"])[0];
+    let action = row["action"].as_str().unwrap();
+    assert!(action.ends_with(
+        "If Git refuses because a file has other staged content, commit or unstage that file, then run aida doctor again."
+    ));
+    // Git takes nothing out, so the staged content is not lost.
+    assert!(!run_action(root, row).status.success());
+    assert_eq!(git(root, "ls-files -s"), before);
+    for way_out in ["commit -qm B", "restore --staged -- .aida/cache.db"] {
+        git(root, way_out);
+        remove(root, &check(root, &["cache.db", "paused.json"])[0]);
+        check(root, &[]);
+        assert_eq!(fs::read_to_string(&file).unwrap(), "C");
+        // The same state again for the second way out.
+        git(root, "reset -q");
+        fs::write(&file, "D").unwrap();
+        git(root, "add -f -- .aida/cache.db");
+        fs::write(&file, "C").unwrap();
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn bug_3134_staged_but_never_committed() {
+    let temp = repo();
+    let root = temp.path();
+    track(root, &["cache.db"]);
+    git(root, "commit -qm A");
+    track(root, &["paused.json"]);
+    fs::write(root.join(".aida/paused.json"), "C").unwrap();
+    let row = &check(root, &["cache.db", "paused.json"])[0];
+    assert!(!run_action(root, row).status.success());
+    git(root, "restore --staged -- .aida/paused.json");
+    // The old command names a file that Git no longer knows; a new report does not.
+    assert!(!run_action(root, row).status.success());
+    remove(root, &check(root, &["cache.db"])[0]);
+    check(root, &[]);
+    assert!(root.join(".aida/cache.db").is_file());
+    assert_eq!(
+        fs::read_to_string(root.join(".aida/paused.json")).unwrap(),
+        "C"
+    );
 }
 
 #[cfg(unix)]

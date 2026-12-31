@@ -13,8 +13,14 @@ pub(super) const CATEGORY: &str = "tracked-local-files";
 
 pub(super) fn scan(checkout: &Path, main: &Path) -> Vec<DoctorFinding> {
     // Doctor resolves the Git root. Preserve a nested project's prefix in the primary checkout.
-    let project = crate::statusline_project_root();
-    let prefix = project.strip_prefix(checkout).unwrap_or(Path::new(""));
+    // The search ends at that root, however deep the current folder is.
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let project = cwd
+        .ancestors()
+        .take_while(|dir| dir.starts_with(checkout))
+        .find(|dir| project_git(dir).is_some());
+    let prefix = project.and_then(|dir| dir.strip_prefix(checkout).ok());
+    let prefix = prefix.unwrap_or(Path::new(""));
     let root = main.join(prefix);
     let Some(git) = project_git(&root) else {
         return vec![];
@@ -143,14 +149,28 @@ fn row(root: &Path, i: usize, names: &[&[u8]]) -> DoctorFinding {
             }
         }
     }
-    let action = match root.to_str() {
-        Some(path) if manual.is_empty() && !path.chars().any(char::is_control) => format!(
-            "Run: git -C {} rm --cached -- {} (the files stay on disk)",
-            shell_quote(path), arguments.join(" ")
-        ),
-        _ => format!("Take these files out of Git by hand (the files stay on disk). Control characters or non-UTF-8 in: {}",
-            if manual.is_empty() { "the checkout path".into() } else { manual.join(", ") }),
-    };
+    let root = root
+        .to_str()
+        .filter(|path| !path.chars().any(char::is_control));
+    let mut action = String::new();
+    match root {
+        Some(root) if !arguments.is_empty() => {
+            action = format!(
+                "Run: git -C {} rm --cached -- {} (the files stay on disk). If Git refuses because a file has other staged content, commit or unstage that file, then run aida doctor again.",
+                shell_quote(root),
+                arguments.join(" ")
+            );
+        }
+        Some(_) => {}
+        None => manual.push("the checkout path".into()),
+    }
+    if !manual.is_empty() {
+        action = format!(
+            "{action} Take these files out of Git by hand (the files stay on disk). Control characters or non-UTF-8 in: {}",
+            manual.join(", ")
+        );
+    }
+    let action = action.trim_start().to_string();
     DoctorFinding {
         category: CATEGORY.into(),
         id: format!("tracked-{}", i + 1),
