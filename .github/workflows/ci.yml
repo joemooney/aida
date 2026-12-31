@@ -353,6 +353,7 @@ jobs:
             input_docs:
               - 'aida-core/templates/**'
               - '.aida/discipline/**'
+              - '.claude/commands/aida-commit.md'
               - '.gitignore'
               - 'AGENTS.md'
               - 'CHANGELOG.md'
