@@ -22,7 +22,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T04:26:04.802287820Z
+modified_at: 2026-12-31T06:14:43.098478447Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:309f9caf
@@ -233,6 +233,25 @@ comments:
   modified_at: 2026-12-31T04:08:17.681614848Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cabc-8ad0-7181-8a40-b68e9383d831
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: ddb7310a56b2e9d4722b65ae20a952b530a25d2f and the pending native-seat diff. I reviewed the merge-base changes, all ten pending files and the untracked file list.
+
+    AC1: [evidence: behavioral-test] PASS. phase_driver.rs:1013, phase_driver_trait.rs:1432 and auto_complete.rs:3164. bug_3130_a_callers, bug_3130_f_recovery_command and bug_3130_g_h_orchestration cover all four calls and both forge commands.
+    AC2: [evidence: behavioral-test] PASS. phase_driver.rs:700,1013 and ship_from_seat.rs:3276. bug_3130_b_earlier_receipt uses the actual host writer. bug_3130_e_bad_folder and bug_3130_e_failed_log exercise refusals. The driver validates the full object ID and requires a successful, unambiguous Git response.
+    AC3: [evidence: behavioral-test] PASS for the signed round. drain_state.rs:1175, drain_batch.rs:63,176 and auto_complete.rs:5485,5744,6158. bug_3130_c_live_hold, bug_3130_d_batch, bug_3130_d_legacy_hold and both held-member tests cover the stop, continuation, review exclusion, counts, resume and liveness. The failure recovery path retains bounded transient retries as directed.
+    AC4: [evidence: behavioral-test] PASS. phase_driver.rs:1094. bug_3130_b_new_receipt uses consecutive drivers. bug_3130_d_missing and bug_3130_f_draft_only pin absence and the deliberate tag.
+    AC5: [evidence: behavioral-test] PASS. ship_from_seat.rs:3276 and bug_3130_c_first_parent cover a merge of main and a later lane commit with the checkout ahead of the forge head.
+
+    Deep pass. I checked the receipt writer and readers against the same commit name, JSON with and without held_draft, empty and populated snapshots, multiple members and a malformed receipt directory. The first-parent lookup runs only after the head check. The host publication path keeps its own error handling. The ship ownership gate filters to running members and the TUI shows held by name. No authority or merge gate changed. The remaining timing boundary is concurrent change to the directory during enumeration. A retry after a failed phase can still ask the lane again.
+
+    All 15 focused tests passed twice. Eight individual fault switches failed their named tests and the controls passed. The base comparison and fault cleanup each restored the exact saved diff. The wider library run passed 1,409 and failed five. All five failed three times on the base, with the missing checkout, alias policy and read-only CI-fix fixture diagnostics recorded in the publication text. The CLI build, portability, Python and store checks, 63 guards, five TUI tests and all 53 fast gates passed. The runner refused standalone cargo fmt and the fast gate passed workspace formatting.
+  created_at: 2026-12-31T06:14:43.098478447Z
+  modified_at: 2026-12-31T06:14:43.098478447Z
+  session_id: 01a2ca58bfa8
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c6c3-bef1-7010-85c0-4f6501eef941
   author: joe
