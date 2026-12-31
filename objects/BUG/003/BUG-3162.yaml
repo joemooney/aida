@@ -28,7 +28,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T10:51:57.566003826Z
-modified_at: 2026-12-31T13:36:50.919643927Z
+modified_at: 2026-12-31T13:36:57.622693073Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1a7c8aae
@@ -149,6 +149,26 @@ comments:
   content: 'Advisor ruling: PR 6825: advisor ruling 3162-r2 (on the spec), brief de20b44b674d'
   created_at: 2026-12-31T13:36:50.785644071Z
   modified_at: 2026-12-31T13:36:50.785644071Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc51-6a56-7dd0-b3bc-6a5634e5a92a
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (PR #6825):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 60309e2904f9
+    Recorded: 2026-12-31T13:22:58.703085262+00:00
+    Findings:
+    1. BUG-3162 — review_watch_update.rs:319 breaks the one-retry limit for branch writes. With a notified stale head, a departed author and a healthy discovery budget, return 'API rate limit exceeded for account' from gh pr update-branch on two successive passes. At 59a1d043, attempt routes the second transient failure to the advisor exactly once and prevents a third write, as required by docs/cli/06-roles-sessions.md:1508 and cargo test -p aida-cli-lib bug2426_transient_update_failure_is_retried_once_then_routed. The added || forge::check_rate().is_err() sets retry=true even on the retry. follow_up persists it before the outer throttle, so every later pass can issue another write and the advisor never gets the escalation. Preserve the two-attempt cap while delaying discovery and exercise the real rate-refusal path.
+    2. BUG-3162 — review_watch.rs:6495 drops a completed negative readiness result. Start with an approved head whose report says ready, let READY_INTERVAL elapse, then return 'API rate limit exceeded' from the pinned hold-label read after successful discovery and carry-over metadata. At 59a1d043 review_watch.rs:6424 onward, ready::evaluate returns NotReady for unreadable hold evidence and report replaces the old readiness and prunes obsolete pending wakes. The new check_rate()? exits before the transaction. aida ps still shows the earlier ready result through readiness_reports and ps_integrate.rs:2918, even across repeated failed refreshes. Persist the unavailable result and retire obsolete pending wakes before propagating the throttle. This affects reporting only.
+    3. BUG-3162 — advisor_loop_service.rs:4364 replaces the entire service.log pass summary for every stopped review pass, and review_watch.rs:4532 zeros changes after discovery. With two open changes, dispatch one, then stop on a whole-watcher error for the second. At 59a1d043 pass_log_line prints both open changes, one dispatch and the other counters. The new branch prints only the reason, even for an unrelated controller failure. With a rate refusal on the second change, last-pass.json also reports zero open changes despite a completed listing. Keep the counts and append the reason on the same line. See docs/cli/06-roles-sessions.md:1359 and cargo test -p aida-cli-lib bug2674_every_quiet_pass_logs_its_dispatch_count.
+    4. BUG-3162 AC1, 'A pass of the review watch over 13 open requests whose reviews are recorded or running starts at most 3 GitHub calls, counted by a test with a counting `gh`.' The changed report guard and deferral lookup save two reads but do not meet the recorded case. With 13 distinct approved heads and no recent report, even before readiness, review_watch.rs:2710 calls dispatch_carried_approval for each. gate/merge_hold_core.rs:1149 reads fresh metadata and then the unguarded subject for each unchanged head. That is already 28 calls including budget and list. The counting fixture at task_1993_review_watch_tests.rs:7749 expects seven for a single approval. Add a 13-recorded fixture and address the remaining calls without weakening live gates. The pinned base also exceeds three.
+    5. BUG-3162 AC4, 'After GitHub refuses for the allowance, the next pass of the watch begins no sooner than 60 seconds later'. With interval 1, a healthy budget and gh pr list exiting nonzero with 'You have exceeded a secondary rate limit. (HTTP 403)', review_watch_forge.rs:60 matches only the case-sensitive substring 'API rate limit'. The ordinary discovery-error branch in review_watch.rs:3972 waits one second. The same gap applies to an HTTP 429 without that phrase. The base also used the normal interval. Cover these forms in the counting fixture.
+    6. BUG-3162 AC4, 'the log has one line for the refusal, not one for each request.' Let the first carry-over identity read succeed and the next gh pr view for the subject return 'API rate limit exceeded for account'. forge.rs:3773 converts it to an API rate limit I/O error. pr_service.rs:470 prints the full warning for that PR before review_watch.rs:2711 detects the flag and logs the stopped pass. This gives two refusal lines. The fixture refuses the first view, bypassing this path. Test a refusal on the second view and suppress the redundant warning within the watch.
+    7. BUG-3162 AC6 hardening — a successful open-list command returning [{"state":"OPEN"}] gives no usable branch evidence. status_prs.rs:1955 silently skips the row and returns Some(empty). If the per-head call then fails, :3010 already marked the head queried and :3193 still emits a detection and writes a seen marker with state absent. Treat an unusable listing as unknown and cover this alongside the nonzero-exit fixture.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T13:36:57.430701627Z
+  modified_at: 2026-12-31T13:36:57.430701627Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
