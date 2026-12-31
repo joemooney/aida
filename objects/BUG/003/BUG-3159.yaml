@@ -1,0 +1,33 @@
+id: 01a2ca59-2a4d-7291-a979-66e196009c05
+spec_id: BUG-3159
+agreed_id: BUG-3159
+title: A test of the pull request alias is red in every lane because it reads the current folder's origin
+description: |
+  ORIGIN (agent, 2026-12-30 21:35): the known red of all lanes `alias_answers_the_cross_cutting_gates_as_queue_work_does`, its cause found and shown.
+
+  ## Problem
+  The test (aida-cli-lib/src/tests/task_1715_pr_review_alias_tests.rs) compares the policy of `aida pr review 42` with that of `aida queue work 42 --auto-complete`. The policy function of `pr` asks which forge the current folder's `origin` belongs to. In a lane `origin` is a folder on the same computer, so there is no forge, the number is refused, and the test is red: in every lane, every time. The same test program is green in an empty folder whose `origin` is on GitHub, and red there again when `origin` is a local path.
+
+  Every lane has to explain this red anew, and a real fault of this function would hide behind it.
+
+  ## Acceptance
+  - [ ] The test makes its own folder with an `origin` on GitHub and one on GitLab, and is green whatever the folder is that it is started in.
+  - [ ] A second case holds what happens without a forge: the policy of a plain write, as today.
+  - [ ] It is red when `aida pr review` gets another policy than `aida queue work`.
+  - [ ] The program does not change.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T04:26:10.893209713Z
+modified_at: 2026-12-31T04:26:10.893209713Z
+req_type: Bug
+filed_at:
+  code_sha: 1a1bdf02942b6e1a7b6cabbae86f9b07e87bcde9
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 1a1bdf02942
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
