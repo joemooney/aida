@@ -1,14 +1,8 @@
 job: watchdog-route
-last_run: 2026-12-31T04:03:48.540902831Z
+last_run: 2026-12-31T08:25:34.578319321Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 'advisor session compactions: known, rotation tonight'
-due_since: 2026-12-31T08:24:09.077461029Z
-due_reason: on CronJobFailed:watchdog
-due_failure:
-  trip_id: watchdog@2026-12-31T08:20:32.009054015Z
-  job: watchdog
-  error: 'exit 1: '
+note: '01:2x: landed 00:51 and 01:21, next in CI; only the known old session; rotation planned before 10:00'
