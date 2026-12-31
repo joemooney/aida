@@ -1,0 +1,34 @@
+id: 01a2c984-3c6d-75c3-9286-fe4dfeb932cf
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-877
+title: 'Review PR-6798: [AI:codex] fix(review): a pull request with two specs gets its review story when the review starts (BUG-3135)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2c8ba`) for branch `bug-3135-two-specs-review`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6798>
+  - Branch: `bug-3135-two-specs-review` → `main`
+
+  ## Covers
+
+  - BUG-3135
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6798` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T00:33:36.365888227Z
+modified_at: 2026-12-31T00:33:36.365888227Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 4d93053e780ab99cdc90538a11928a651a06237c
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: cddb4dc0acd
+  session: 01a2c8ba436b
