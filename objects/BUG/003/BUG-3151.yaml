@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T13:53:44.504984878Z
+modified_at: 2026-12-31T13:54:57.051074968Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
@@ -325,6 +325,19 @@ comments:
   created_at: 2026-12-31T13:53:29.295364057Z
   modified_at: 2026-12-31T13:53:29.295364057Z
   session_id: 01a2cc5c52eb
+- id: 01a2cc61-e4a7-7623-ad52-8655fbb3788a
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the second review of PR 6804 (7bab7c23, BUG-3151). Round 3 of at most 4, one commit on that head. Neither the brief nor my reading had thought of point 1; it is true and it counts most.
+    1. TEXT OF A LANE GIVES NO ORDERS. GitLab runs a line that begins with `/` in a comment as a command of the account that posts (approve, merge, close). The host posts with its own account. So every line of the lane's text whose first character that is not a blank is `/` gets a backslash before it, whatever follows and also inside a code block (a visible backslash there is accepted). A line ends at `\n`, `\r\n` and a single `\r`. The same for GitHub, so that there is one way. One small function, used at the LAST step before the text leaves (after the cut, after the heading), and:
+       THE SAME FUNCTION for the text of a NEW request (`seat_pr_body`): GitLab runs commands in the description of a new merge request too, and the lane's commit text goes there on main already. Look for the other places where the host passes text of a lane into a comment, a description or a title of a request (the notice about a failed test, the draft notice, the retitling); name each in the PR text: passed through the function, or why no lane text can get there. Something bigger than three lines there is not repaired here, it is written on the spec.
+    2. THE REVIEWER'S VIEW (criterion 6): not built. The reviewer reads the text of the request itself, as today; the worksheet and the prompts show only the newest comment of a round. The product seat changes the criterion's words to this, with a line that the advisor decided it; then the title "(BUG-3151)" is right.
+    TESTS through the publication step, both providers, the bytes that are SENT: `/approve` as the first line, in the middle, after blanks and a tab, after `\r\n` and after a single `\r`, in a code block, as the last line without a newline, as the line where a too long text is cut; each arrives with the backslash. A path in the middle of a line stays. The same for the description of a new request. MUST FAIL, each alone: the function taken out of the comment; out of the description; only lines without blanks before the `/`.
+    Aim at 25 program and 90 test lines, stop above 75 or 270.
+  created_at: 2026-12-31T13:54:57.051074968Z
+  modified_at: 2026-12-31T13:54:57.051074968Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
