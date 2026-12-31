@@ -1601,6 +1601,13 @@ pub(crate) fn self_published_seat_exit(
         // One line on the launcher's result line.
         why.split_whitespace().collect::<Vec<_>>().join(" ")
     });
+    // A failed receipt can leave a clean, unpushed commit. trace:BUG-3109 | ai:codex
+    if matches!(
+        leftovers,
+        LeftoverCommit::Ran(crate::ship_from_seat::PostExitCommit::Failed(_))
+    ) {
+        return Ok((outcome, note));
+    }
     let before = (exit.read_seat)();
     let (_, unshipped) = settle_outcome(outcome.clone(), launch_seat, &before);
     let outcome = publish_unpushed(
@@ -2286,6 +2293,7 @@ fn run(
                         launch.lease_id,
                         true,
                         Some(launch.vendor.as_str()),
+                        false,
                     )
                 },
                 publish: &|| {

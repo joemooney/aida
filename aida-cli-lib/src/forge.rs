@@ -4904,7 +4904,7 @@ impl Forge for GitLabForge {
     fn open_change(&self, req: OpenChange) -> Result<ChangeRef> {
         // SPIKE-49 proved MR creation is achievable token-free via push options.
         // glab is the primary path; slice 3 finalizes the parsing + fallback.
-        let out = self.glab(&[
+        let mut args = vec![
             "mr",
             "create",
             "--source-branch",
@@ -4916,7 +4916,12 @@ impl Forge for GitLabForge {
             "--description",
             &req.body,
             "--yes",
-        ])?;
+        ];
+        // trace:BUG-3109 | ai:codex
+        if req.draft {
+            args.push("--draft");
+        }
+        let out = self.glab(&args)?;
         anyhow::ensure!(
             out.status.success(),
             "glab mr create failed: {}",
