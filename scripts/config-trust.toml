@@ -238,7 +238,7 @@ sites = 1
 
 [readers."aida-cli-lib/src/statusline_root.rs"]
 channels = ["worktree", "probe"]
-sites = 3
+sites = 4
 
 # TASK-3781: include the counter-scope writer relocated from doctor_cmd.
 [readers."aida-cli-lib/src/db_block.rs"]
@@ -649,6 +649,7 @@ act_on_mail = "policy"
 autosync = "policy"
 
 [keys.worktree.statusline]
+keep_seconds = "policy"
 role_mismatch_warning = "policy"
 base_freshness_check = "policy"
 threshold_warn = "policy"

@@ -25,8 +25,8 @@ the AIDA segment.
 | **What** | role/session, active spec (`@SPEC`), queue depth, worktree divergence, cache freshness, focus, drain/orchestrator badges, mail/presence markers | model, context-window usage, current activity, VCS branch/dirty |
 | **Source** | `.aida/cache.db`, the orphan-store queue YAML, the session lease directory, `.aida/` config | the client's own stdin JSON payload |
 | **Owner** | AIDA (`statusline_cmd::handle_statusline_command`) | the client (Claude Code, Antigravity/Agy) |
-| **Durability** | none of it is written back — this is a read/render, not a write | never durable; redrawn from the next payload on the next render |
-| **Cadence** | recomputed on every render from local/cache state | supplied by the client on every render (when the client pipes one) |
+| **Durability** | the main checkout’s place and drift, the idle count and the urgent mail count are kept in the common Git folder | never durable; redrawn from the next payload on the next render |
+| **Cadence** | recomputed on every render from local/cache state; the main checkout's place and drift, the idle count and the urgent mail count may be up to five seconds old (`[statusline] keep_seconds`) | supplied by the client on every render (when the client pipes one) |
 | **Renderer** | the existing `aida statusline` segment builder — **unchanged by this contract** | `statusline_contract::format_live_segment` (shared across clients) |
 
 Nothing about the stable-AIDA half of the contract changed for TASK-1479 —

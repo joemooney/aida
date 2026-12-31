@@ -326,6 +326,21 @@ pub(crate) fn collect_at(
 ) -> Vec<IdleEligibleItem> {
     collect_with(root, snapshot, now, &forge_ancestry)
 }
+// trace:BUG-3108 | ai:codex
+fn read_cache(path: &Path) -> Option<Cache> {
+    match std::fs::read(path) {
+        Ok(bytes) => serde_json::from_slice(&bytes).ok(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(Cache::default()),
+        Err(_) => None,
+    }
+}
+
+pub(crate) fn statusline_count(root: &Path) -> Option<usize> {
+    let cache = read_cache(&root.join(".aida/idle-eligible.json"))?;
+    let threshold = crate::advisor::AdvisorConfig::load(root).eligible_idle_minutes;
+    Some(rows(root, cache.observations, Utc::now(), threshold).len())
+}
+
 /// `collect` with injected ancestry evidence (consulted only on refresh).
 fn collect_with(
     project: &Path,
@@ -336,12 +351,7 @@ fn collect_with(
     use fs2::FileExt;
     let root = project.to_owned();
     let path = root.join(".aida/idle-eligible.json");
-    let read = || {
-        std::fs::read(&path)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Cache>(&b).ok())
-            .unwrap_or_default()
-    };
+    let read = || read_cache(&path).unwrap_or_default();
     let mut cache = read();
     if let Some(snapshot) = snapshot {
         // Nonblocking permanent sidecar serializes refresh writes. Re-read
