@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T06:04:28.614084370Z
-modified_at: 2026-12-31T07:41:49.144956264Z
+modified_at: 2026-12-31T07:43:20.609149373Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -66,6 +66,12 @@ comments:
   content: Implementer push a507fd7e9ec1 declared this spec complete for its scope; Done until it lands.
   created_at: 2026-12-31T07:41:11.288320441Z
   modified_at: 2026-12-31T07:41:11.288320441Z
+  session_id: 01a2cae18adf
+- id: 01a2cb0d-ac21-7f02-8183-e451192c829c
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3160-merge-base-fetch` at head `a507fd7e9ec18026d833a9fedaa63c695d98047d`.'
+  created_at: 2026-12-31T07:43:20.609144097Z
+  modified_at: 2026-12-31T07:43:20.609144097Z
   session_id: 01a2cae18adf
 history:
 - id: 01a2cab3-e765-70a3-a719-bbb6497f0624
