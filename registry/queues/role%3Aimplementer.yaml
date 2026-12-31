@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c323-a0af-79d2-b68a-afcb09748084
+  position: -2701000
+  added_by: role:implementer
+  note: 'PR 6827: first review: the guard against a second reader sees only a part of the mail, the event follows links and pipes, a refused send can end a relay'
+  added_at: 2026-12-31T15:12:01.945601236Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c897-8951-7ff1-bf0a-8c9c34c430d8
   position: -2700000
   added_by: role:implementer
@@ -137,13 +144,6 @@
   added_by: role:implementer
   note: 'PR 6756: review of 85432400: the test of the queued loss goes round the real wrapping of the command, so a wrong order would not be seen'
   added_at: 2026-12-30T08:01:19.650067879Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2c323-a0af-79d2-b68a-afcb09748084
-  position: -2664000
-  added_by: role:implementer
-  note: 'PR 6763: review of 0af7a7fa: the comparison with the base has no test; spellings the engine check does not read pass it'
-  added_at: 2026-12-30T07:26:25.266246102Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c51e-9e0f-7b00-afc9-42f9f4bc5aa5
