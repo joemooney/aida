@@ -809,23 +809,34 @@ pub(crate) fn collect_awaiting_report_with_mail_facts(
     // (no snapshot) skips it exactly as it skips `mergeable_prs`.
     let mut held_prs: Vec<awaiting_you::HeldPrItem> = match &open_prs {
         None => Vec::new(),
-        Some(all_prs) => hold_records
-            .iter()
-            .filter(|record| {
-                record.reason_kind != crate::gate::merge_hold_core::HoldReasonKind::Recusal
-            })
-            .filter_map(|record| {
-                all_prs.iter().find(|pr| pr.number == record.pr).map(|pr| {
+        Some(all_prs) => {
+            // trace:BUG-3147 | ai:codex
+            let held: Vec<_> = hold_records
+                .iter()
+                .filter(|record| {
+                    record.reason_kind != crate::gate::merge_hold_core::HoldReasonKind::Recusal
+                })
+                .filter_map(|record| {
+                    let pr = all_prs.iter().find(|pr| pr.number == record.pr)?;
+                    Some((record, pr))
+                })
+                .collect();
+            let verdicts = crate::gate::review_verdict::verdicts_for_shas(
+                project_root,
+                held.iter().filter_map(|(_, pr)| pr.head_sha.as_deref()),
+            );
+            held.into_iter()
+                .map(|(record, pr)| {
                     // trace:BUG-1788 | ai:antigravity
                     let approved_at_head = pr.head_sha.as_deref().filter(|head| {
-                        crate::gate::review_verdict::verdicts_for_sha(project_root, head)
-                            .into_iter()
+                        verdicts[*head]
+                            .iter()
                             .any(|v| !v.is_closed() && v.kind.approves())
                     });
                     awaiting_you::project_held_pr(record, &pr.title, approved_at_head, pr.is_draft)
                 })
-            })
-            .collect(),
+                .collect()
+        }
     };
 
     // STORY-1397: typed recusal holds are local/offline coordination state, so

@@ -3663,3 +3663,307 @@ git -C source rev-parse HEAD "$blob"
     std::os::unix::fs::symlink(&moved, source.join(".git")).unwrap();
     assert!(refused(&source, 0));
 }
+
+// trace:BUG-3147 | ai:codex
+mod bug_3147 {
+    use super::*;
+    use crate::gate::mandate_drive::collect_held_prs_with;
+    use crate::gate::merge_hold_core::hold_path;
+    use crate::test_env::run_path_isolated_test;
+    use project::VERDICT_OPENS;
+    use std::fs;
+
+    fn marker(root: &Path, pr: u64, head: Option<&str>) {
+        let path = hold_path(root, pr);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let hold = serde_json::json!({
+            "schema_version": 2, "pr": pr, "reason_kind": "rework",
+            "detail": "fixture", "routing_state": "pending", "target_head_sha": head
+        });
+        fs::write(path, hold.to_string()).unwrap();
+    }
+
+    fn event(pr: u64, head: &str, kind: &str) -> GateEvent {
+        let at = "2026-01-01T00:00:00Z";
+        let mut rec = record(kind, at, None);
+        rec.insert("reviewed_sha".into(), head.into());
+        let mut e = verdict(ChangeKey::pr(pr), None, rec);
+        e.head = Some(head.into());
+        e.at = at.into();
+        e.seq = 1;
+        e
+    }
+
+    fn write(root: &Path, e: &GateEvent) {
+        fs::create_dir_all(ledger_dir(root)).unwrap();
+        let file = ledger_dir(root).join(format!("{}.jsonl", e.change));
+        fs::write(file, serde_json::to_string(e).unwrap()).unwrap();
+    }
+
+    fn seed(root: &Path, files: u64, holds: u64, padding: usize) {
+        git(root, &["init", "-q", "-b", "main"]);
+        for pr in 1..=files {
+            let head = format!("{pr:040x}");
+            let mut e = event(pr, &head, "approved");
+            e.risk = Some("x".repeat(padding).into());
+            write(root, &e);
+            if pr <= holds {
+                marker(root, pr, Some(&head));
+            }
+        }
+    }
+
+    fn preview() {
+        crate::mandate_drive::handle_fleet(&crate::cli::FleetAction::Drive {
+            tick: false,
+            json: true,
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn damaged() {
+        let (_tmp, root) = root();
+        seed(&root, 3, 3, 0);
+        write(&root, &event(3, &format!("{:040x}", 3), "request-changes"));
+        fs::write(store::ledger_file(&root, ChangeKey::pr(2)), "{broken").unwrap();
+        let holds = collect_held_prs_with(&root, &|_, sha| Some(vec![sha.into()]));
+        assert_eq!(
+            holds
+                .iter()
+                .map(|h| (
+                    h.pr,
+                    h.releasable,
+                    h.approved_at_head,
+                    h.changed_paths.is_some()
+                ))
+                .collect::<Vec<_>>(),
+            [
+                (1, true, true, true),
+                (2, true, false, false),
+                (3, true, false, false)
+            ]
+        );
+    }
+
+    #[test]
+    fn drive() {
+        if run_path_isolated_test() {
+            return;
+        }
+        let (_tmp, root) = root();
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(
+            &root,
+            None,
+            &[("AIDA_HOME", root.to_str()), ("USER", Some("operator"))],
+        );
+        seed(&root, 300, 20, 0);
+        preview();
+        assert_eq!(VERDICT_OPENS.replace(0), 300);
+        use crate::gate::mandate;
+        mandate::start_with(
+            &mandate::mandate_dir().unwrap(),
+            &|| Ok(()),
+            &mandate::operator_principal(),
+            chrono::Duration::hours(1),
+            None,
+            true,
+            true,
+            chrono::Utc::now(),
+        )
+        .unwrap();
+        let tick = crate::mandate_drive::run_tick_live(&root, false).unwrap();
+        assert!(tick.mandate_id.is_some());
+        assert_eq!(VERDICT_OPENS.get(), 300);
+    }
+
+    #[test]
+    fn status() {
+        if run_path_isolated_test() {
+            return;
+        }
+        let (_tmp, root) = root();
+        let gh = root.join("gh");
+        let rows: Vec<_> = (1..=3).map(|pr| serde_json::json!({
+            "number":pr,"headRefName":format!("branch-{pr}"),"headRefOid":format!("{pr:040x}")
+        })).collect();
+        let script = format!(
+            "#!/bin/sh\ncase \"$*\" in 'pr list --state open'*) echo '{}' ;; *) echo '[]' ;; esac\n",
+            serde_json::to_string(&rows).unwrap()
+        );
+        crate::test_exec::write_executable(&gh, script);
+        let _guard = crate::test_env::AmbientGuard::hermetic_and(
+            &root,
+            None,
+            &[
+                ("AIDA_HOME", root.to_str()),
+                ("USER", Some("operator")),
+                ("AIDA_TEST_GH_BINARY", gh.to_str()),
+            ],
+        );
+        std::env::set_current_dir(&root).unwrap();
+        seed(&root, 3, 0, 0);
+        git(
+            &root,
+            &[
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/example/fixture.git",
+            ],
+        );
+        let store = root.join("store");
+        fs::create_dir(&store).unwrap();
+        let backend =
+            crate::test_env::home_fixture_cached_backend(&store, &root.join("cache.db")).unwrap();
+        let status = || {
+            crate::status_cmd::handle_status_command_distributed(
+                false, false, true, false, false, false, false, false, None, true, false, false,
+                false, false, false, &store, &backend,
+            )
+            .unwrap()
+        };
+        status();
+        assert_eq!(VERDICT_OPENS.get(), 0);
+        for pr in 1..=3 {
+            marker(&root, pr, Some(&format!("{pr:040x}")));
+        }
+        status();
+        assert_eq!(VERDICT_OPENS.get(), 3);
+    }
+
+    #[test]
+    fn parity() {
+        let (_tmp, root) = root();
+        let short = &HEAD[..7];
+        let shared = format!("{short}{}", &OTHER_HEAD[7..]);
+        let mut first = event(1, HEAD, "approved");
+        first.spec = Some("STORY-1".into());
+        write(&root, &first);
+        let mut second = event(2, HEAD, "request-changes");
+        second.at = "2026-01-02T00:00:00Z".into();
+        if let EventBody::Verdict { record } = &mut second.body {
+            record.insert("recorded_at".into(), second.at.clone().into());
+        }
+        second.spec = first.spec.clone();
+        second.seq = 2;
+        write(&root, &second);
+        write(&root, &event(3, HEAD, "approved"));
+        write(&root, &event(4, OTHER_HEAD, "approved"));
+        let mut closed = event(5, OTHER_HEAD, "approved");
+        if let EventBody::Verdict { record } = &mut closed.body {
+            record.insert("closed_by_merge".into(), HEAD.into());
+        }
+        write(&root, &closed);
+        let refused = rv::verdict_path(&root, "PR-4");
+        fs::create_dir_all(&refused).unwrap();
+        let archive = refused.parent().unwrap().join("PR-6");
+        fs::create_dir(&archive).unwrap();
+        fs::write(
+            archive.join(format!("{shared}.json")),
+            serde_json::to_string(event(6, &shared, "approved").verdict_record().unwrap()).unwrap(),
+        )
+        .unwrap();
+        let heads = [
+            Some(HEAD),
+            Some(short),
+            Some(&*shared),
+            Some(OTHER_HEAD),
+            Some(HEAD),
+            None,
+        ];
+        for (i, head) in heads.iter().enumerate() {
+            marker(&root, i as u64 + 1, *head);
+        }
+        let batch = rv::verdicts_for_shas(&root, heads.into_iter().flatten());
+        let holds = collect_held_prs_with(&root, &|_, sha| Some(vec![sha.into()]));
+        assert_eq!(holds.len(), heads.len());
+        for (hold, head) in holds.iter().zip(heads) {
+            let old = head
+                .map(|sha| rv::verdicts_for_sha(&root, sha))
+                .unwrap_or_default();
+            if let Some(sha) = head {
+                assert_eq!(batch[sha], old);
+            }
+            let approved = old.iter().any(|v| v.kind.approves() && !v.is_closed());
+            assert_eq!(
+                (hold.releasable, hold.approved_at_head, &hold.changed_paths),
+                (
+                    true,
+                    approved,
+                    &head.filter(|_| approved).map(|sha| vec![sha.into()])
+                )
+            );
+        }
+        assert_eq!(batch[HEAD].len(), 2);
+        assert_eq!(batch[HEAD][0].kind, rv::VerdictKind::RequestChanges);
+        assert!(batch[HEAD][1].kind.approves());
+        assert_eq!(batch[OTHER_HEAD].len(), 1);
+        assert!(batch[OTHER_HEAD][0].is_closed());
+        assert_eq!(batch[short].len(), 3);
+    }
+
+    #[test]
+    fn moved_or_placed() {
+        let (_tmp, root) = root();
+        seed(&root, 4, 3, 0);
+        fs::File::open(hold_path(&root, 2))
+            .unwrap()
+            .set_modified(std::time::UNIX_EPOCH)
+            .unwrap();
+        let holds = collect_held_prs_with(&root, &|_, sha| {
+            if sha == format!("{:040x}", 1) {
+                marker(&root, 1, Some(OTHER_HEAD));
+                marker(&root, 2, Some(&format!("{:040x}", 2)));
+                marker(&root, 4, Some(&format!("{:040x}", 4)));
+            }
+            Some(vec![sha.into()])
+        });
+        assert_eq!(
+            holds
+                .iter()
+                .filter(|h| h.approved_at_head)
+                .map(|h| h.pr)
+                .collect::<Vec<_>>(),
+            [3]
+        );
+    }
+
+    #[test]
+    fn changed_ledger() {
+        let (_tmp, root) = root();
+        let heads = [1, 2].map(|pr| format!("{pr:040x}"));
+        // Both approvals stand in the ledger of PR 1.
+        let ledger = |second: &str| {
+            let mut last = event(1, &heads[1], second);
+            last.seq = 2;
+            let lines = [event(1, &heads[0], "approved"), last];
+            let lines = lines.map(|e| serde_json::to_string(&e).unwrap());
+            fs::create_dir_all(ledger_dir(&root)).unwrap();
+            let file = store::ledger_file(&root, ChangeKey::pr(1));
+            fs::write(file, lines.join("\n")).unwrap();
+        };
+        ledger("approved");
+        for (pr, head) in (1..).zip(&heads) {
+            marker(&root, pr, Some(head));
+        }
+        let approved = |probe: &dyn Fn()| {
+            let holds = collect_held_prs_with(&root, &|_, sha| {
+                probe();
+                Some(vec![sha.into()])
+            });
+            holds
+                .iter()
+                .map(|h| (h.pr, h.approved_at_head, h.changed_paths.clone()))
+                .collect::<Vec<_>>()
+        };
+        let paths = |i: usize| Some(vec![heads[i].clone()]);
+        // The refusal of the second head comes while the first one's paths are looked up:
+        // this collection keeps the evidence it began with, the next one sees the refusal.
+        assert_eq!(
+            approved(&|| ledger("request-changes")),
+            [(1, true, paths(0)), (2, true, paths(1))]
+        );
+        assert_eq!(approved(&|| ()), [(1, true, paths(0)), (2, false, None)]);
+    }
+}

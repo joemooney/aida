@@ -372,6 +372,9 @@ pub(crate) fn read_regular(path: &Path) -> Option<String> {
         return None;
     }
     let mut file = std::fs::File::open(path).ok()?;
+    // trace:BUG-3147 | ai:codex
+    #[cfg(test)]
+    super::project::LOSSY_OPENS.set(super::project::LOSSY_OPENS.get() + 1);
     if !file.metadata().ok()?.is_file() {
         return None;
     }
