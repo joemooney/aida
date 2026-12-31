@@ -11,10 +11,10 @@ description: |
 
   ## Acceptance
 
-  - [ ] A tick that ends in `ci-unknown` because the forge could not be reached is asked again within a few minutes, a fixed small number of times, inside the time the job may take or by an earlier next run. A real red or pending answer is not repeated.
-  - [ ] `aida dev status` says "could not ask the forge at <time>" when that was the reason, and not "none newer".
-  - [ ] The fetch of main at the start of a tick is repeated once in the same way; when it fails for good, `aida dev status` says "could not fetch main at <time>".
-  - [ ] A test with a forge that fails once and then answers promotes without waiting for the next period; a forge that never answers ends within the limit and changes nothing.
+  - [x] A tick that ends in `ci-unknown` because the forge could not be reached is asked again within a few minutes, a fixed small number of times, inside the time the job may take or by an earlier next run. A real red or pending answer is not repeated.
+  - [x] `aida dev status` says "could not ask the forge at <time>" when that was the reason, and not "none newer".
+  - [x] The fetch of main at the start of a tick is repeated once in the same way; when it fails for good, `aida dev status` says "could not fetch main at <time>".
+  - [x] A test with a forge that fails once and then answers promotes without waiting for the next period; a forge that never answers ends within the limit and changes nothing.
 
   DECISION (agent, 12:41): the fetch is part of this.
   Why: it goes over the same network a moment earlier, so a short fault hits it as often as the question about the checks.
@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:56.150216752Z
-modified_at: 2026-12-31T12:58:09.508723724Z
+modified_at: 2026-12-31T13:24:30.489369222Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:0bbe4316
@@ -447,6 +447,45 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2cc46-0499-7761-abb7-c3069883e2f2
+  author: joe
+  timestamp: 2026-12-31T13:24:30.489361077Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30): the installed program and the local main stayed at a commit from 06:52 while six later commits, all green, were on main.
+
+      ## Problem
+
+      The scheduled job `dev-autopromote` (`aida dev build --if-main-green`, every 2 hours) asks the forge for the checks of each new commit. At 09:42 the forge did not answer for a moment ("error connecting"). The tick recorded `ci-unknown`, and the next look came two hours later. A short network fault costs a whole period, and nobody is told: `aida dev status` says "newest green = none newer than live", which reads as if main were red.
+
+      ## Acceptance
+
+      - [ ] A tick that ends in `ci-unknown` because the forge could not be reached is asked again within a few minutes, a fixed small number of times, inside the time the job may take or by an earlier next run. A real red or pending answer is not repeated.
+      - [ ] `aida dev status` says "could not ask the forge at <time>" when that was the reason, and not "none newer".
+      - [ ] The fetch of main at the start of a tick is repeated once in the same way; when it fails for good, `aida dev status` says "could not fetch main at <time>".
+      - [ ] A test with a forge that fails once and then answers promotes without waiting for the next period; a forge that never answers ends within the limit and changes nothing.
+
+      DECISION (agent, 12:41): the fetch is part of this.
+      Why: it goes over the same network a moment earlier, so a short fault hits it as often as the question about the checks.
+    new_value: |
+      ORIGIN (agent, 2026-12-30): the installed program and the local main stayed at a commit from 06:52 while six later commits, all green, were on main.
+
+      ## Problem
+
+      The scheduled job `dev-autopromote` (`aida dev build --if-main-green`, every 2 hours) asks the forge for the checks of each new commit. At 09:42 the forge did not answer for a moment ("error connecting"). The tick recorded `ci-unknown`, and the next look came two hours later. A short network fault costs a whole period, and nobody is told: `aida dev status` says "newest green = none newer than live", which reads as if main were red.
+
+      ## Acceptance
+
+      - [x] A tick that ends in `ci-unknown` because the forge could not be reached is asked again within a few minutes, a fixed small number of times, inside the time the job may take or by an earlier next run. A real red or pending answer is not repeated.
+      - [x] `aida dev status` says "could not ask the forge at <time>" when that was the reason, and not "none newer".
+      - [x] The fetch of main at the start of a tick is repeated once in the same way; when it fails for good, `aida dev status` says "could not fetch main at <time>".
+      - [x] A test with a forge that fails once and then answers promotes without waiting for the next period; a forge that never answers ends within the limit and changes nothing.
+
+      DECISION (agent, 12:41): the fetch is part of this.
+      Why: it goes over the same network a moment earlier, so a short fault hits it as often as the question about the checks.
 filed_at:
   code_sha: d2cc1d304efd790e09d00802524a8eaf3e810685
   branch: main
