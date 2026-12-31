@@ -1,0 +1,35 @@
+id: 01a2c9cb-43e2-7002-9f66-f3cb52439168
+spec_id: STORY-4660
+agreed_id: STORY-4660
+title: 'A mandate renewal confirmed on the desk page: only with a proof no agent can make'
+description: |-
+  Wish of the desk page project (2026-12-30): a mandate can be renewed only by a person at an interactive terminal. The desk page asks for a PIN for one action; it would like aida to accept a renewal confirmed there.
+
+  This moves the border of who can give agents authority, so a person decides whether it is built at all; a seat never decides or approves it, because the seats are the ones who gain by it.
+
+  The open question: agents run under the same operating system user as the person. A command that answers "yes, confirmed" can be called, replaced or fed by an agent too. Today's protection is the terminal. A renewal by page is acceptable only when aida itself can check a proof that no agent of the same user can make, change or use twice.
+
+  Limits asked for by the desk project, kept as the outer frame: renewal only, of the running mandate only, scope and flags unchanged, at most 24 hours, one renewal for one confirmed question, recorded as such, off until the person switches it on once at a terminal.
+
+  ## Acceptance Criteria
+  - [ ] A written sketch names what an agent of the same user could read, write and run in both programs, and shows for each why it can not produce or repeat a renewal.
+  - [ ] A person has decided on that sketch before any program line is written.
+  - [ ] Without the switch set at a terminal nothing changes: a renewal needs an interactive terminal as today.
+  - [ ] A renewal by page keeps scope, flags and protected paths, lasts at most 24 hours, uses each confirmation once, and is recorded with its origin.
+  - [ ] A stopped or expired mandate is not revived this way.
+status: Draft
+priority: Low
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T01:51:11.330729609Z
+modified_at: 2026-12-31T01:51:11.330729609Z
+req_type: Story
+filed_at:
+  code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 27c000cd607
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
