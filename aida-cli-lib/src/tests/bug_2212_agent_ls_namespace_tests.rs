@@ -64,7 +64,7 @@ fn empty_sandboxed_listing_says_liveness_is_unobservable() {
 #[test]
 fn heartbeat_rows_are_footnoted_as_heartbeat_based() {
     let rows = [view(agent_registry::LivenessBasis::Heartbeat)];
-    let result = agent_list_json(&rows, 0, true);
+    let result = agent_list_json(std::path::Path::new(""), &rows, 0, true);
     assert!(result["agents"][0]["live"].is_null());
     assert_eq!(result["complete"], false);
     let notes =
@@ -106,7 +106,7 @@ fn agent_list_json_registry_completeness() {
     record += &format!("pid_namespace = {}\n", pid.pidns_inode);
     std::fs::write(dir.join("good.toml"), record).unwrap();
     let (entries, errors) = agent_views_for_list(tmp.path(), &ctx, false, false);
-    let result = agent_list_json(&entries, errors, false);
+    let result = agent_list_json(std::path::Path::new(""), &entries, errors, false);
     assert_eq!(result["complete"], false, "corrupt registry entry");
     let row = &result["agents"][0];
     assert_eq!(row.as_object().unwrap().len(), 10);
@@ -125,7 +125,7 @@ fn agent_list_json_registry_completeness() {
         let record = toml::to_string(&seat).unwrap() + "pid_namespace = 7\n";
         std::fs::write(dir.join("good.toml"), record).unwrap();
         let (rows, errors, unknown) = listing(false);
-        let json = agent_list_json(&rows, errors, unknown);
+        let json = agent_list_json(std::path::Path::new(""), &rows, errors, unknown);
         assert_eq!(json["complete"], name.is_none(), "foreign seat at {days}d");
         assert!(json["agents"][0]["live"].is_null());
     }
@@ -154,7 +154,10 @@ fn bug_3014_empty_registry() {
     let ctx = agent_registry::AgentClassifyContext::new(chrono::Utc::now(), 30, vec![]);
     let listing = || {
         let (rows, errors) = agent_registry::agent_views_for_list(root, &ctx, false, false);
-        (errors, agent_list_json(&rows, errors, false))
+        (
+            errors,
+            agent_list_json(std::path::Path::new(""), &rows, errors, false),
+        )
     };
 
     std::fs::create_dir(&parent).unwrap();

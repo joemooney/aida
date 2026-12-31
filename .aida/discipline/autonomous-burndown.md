@@ -64,7 +64,7 @@ See also: [`workflow-patterns.md`](workflow-patterns.md) (when a fix must ship a
 - Join in-flight work to the new wave with `--add-tag`, never `--tags` (see [[Run `--help` before suggesting flags]]).
 - `shipped:0` on a wave with a deep queue is the fingerprint. So is a launcher log line whose "N queued" count never changes.
 
-Related: [[feedback_dont_declare_drained_from_filtered_view]], [[feedback_substrate_first_never_rely_on_agent_awake]].
+Related: [[feedback_dont_declare_drained_from_filtered_view]], [[Agents and seats]].
 
 ### feedback_charge_forward_autonomously
 
@@ -149,7 +149,7 @@ Keep supervising automated drains until a better formal process exists. Active o
 3. Clear layering: operator DECIDES · oversight COORDINATES/triages · advisor DRIVES · implementer EXECUTES.
 4. Proactive alignment + triage (catch-and-fix, not wait-for-the-operator).
 
-**How to apply / where it goes:** this is beyond the product seat's propose-only remit and is a candidate for a FORMALIZED oversight seat or a spawned supervisor process. STORY-1051 (auto re-drive supervisor) + STORY-1052 (nudge loop) are the AUTOMATED slivers; the LIVE version is judgment-driven oversight. Ties to [[feedback_substrate_first_never_rely_on_agent_awake]], EPIC-62. Do NOT let this bleed into the EPIC-63 entry lane (which is deliberately NO-machinery).
+**How to apply / where it goes:** this is beyond the product seat's propose-only remit and is a candidate for a FORMALIZED oversight seat or a spawned supervisor process. STORY-1051 (auto re-drive supervisor) + STORY-1052 (nudge loop) are the AUTOMATED slivers; the LIVE version is judgment-driven oversight. Ties to [[Agents and seats]], EPIC-62. Do NOT let this bleed into the EPIC-63 entry lane (which is deliberately NO-machinery).
 
 ### feedback_queue_autonomous_ready_filings_at_filing
 

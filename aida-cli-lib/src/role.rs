@@ -725,6 +725,9 @@ pub(crate) struct RolePickerLaunchAnnotation {
     /// widens it. The row is marked and selecting it is refused.
     // trace:BUG-B6B1278890774EF993D2EBC327862470-052 | ai:claude
     pub(crate) not_delegated: Option<String>,
+    /// The role is not offered for this launch's vendor.
+    // trace:STORY-4551 | ai:claude
+    pub(crate) hidden: bool,
 }
 
 /// TASK-713: word-wrap `text` to `width` columns, capped at `max_lines`
@@ -788,7 +791,15 @@ pub(crate) fn pick_role_with_header(
     highlight: Option<&str>,
     launch_annotations: Option<&std::collections::BTreeMap<String, RolePickerLaunchAnnotation>>,
 ) -> Result<Option<String>> {
-    let roles = list_roles(project_root)?;
+    // trace:STORY-4551 | ai:claude
+    let roles: Vec<_> = list_roles(project_root)?
+        .into_iter()
+        .filter(|role| {
+            !launch_annotations
+                .and_then(|a| a.get(&role.name))
+                .is_some_and(|a| a.hidden)
+        })
+        .collect();
     if roles.is_empty() {
         anyhow::bail!(
             "No roles defined for {}.\n\
@@ -1113,6 +1124,12 @@ pub(crate) fn resolve_child_role(
     if std::io::stdin().is_terminal() {
         let header = format!("Select a role for the new {} agent:", agent_type);
         let mut annotations = role_picker_launch_annotations(project_root, chrono::Utc::now());
+        // trace:STORY-4551 | ai:claude
+        for role in list_roles(project_root)? {
+            if crate::vendors::picker_hides_role(agent_type, &role.name) {
+                annotations.entry(role.name).or_default().hidden = true;
+            }
+        }
         // trace:BUG-B6B1278890774EF993D2EBC327862470-052 | ai:claude
         if let Some(grant) = crate::gate::seat_authority::current_grant(project_root) {
             let names: Vec<String> = list_roles(project_root)?
@@ -1240,6 +1257,7 @@ pub(crate) fn role_picker_launch_annotations(
                         single_instance: role_picker_role_is_single_instance(&cfg, role),
                         live_driver_recency: None,
                         not_delegated: None,
+                        hidden: false,
                     },
                 )
             })

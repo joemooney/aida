@@ -2230,9 +2230,36 @@ pub(crate) fn relabel<'a>(store: &Path, rows: impl IntoIterator<Item = (&'a str,
         .filter(|c| moved.contains(&c.uuid))
         .filter_map(|c| c.spec_id.as_deref())
         .collect();
-    for (id, short_id) in rows {
-        if ids.contains(id) {
-            *short_id = aida_core::node_alias::display_spec_id(id);
+    // trace:BUG-3048 | ai:codex
+    // The snapshot can miss a new object or a deleted holder still in this answer.
+    let mut rows: Vec<_> = rows.collect();
+    for (id, short_id) in &mut rows {
+        if ids.contains(*id) {
+            **short_id = aida_core::node_alias::display_spec_id(id);
+        }
+    }
+    // A native label can itself be another spec's agreed label.
+    loop {
+        let mut owners = std::collections::HashMap::new();
+        for (id, short_id) in &rows {
+            let owner = owners.entry(short_id.to_string()).or_insert(Some(*id));
+            if *owner != Some(*id) {
+                *owner = None;
+            }
+        }
+        let mut changed = false;
+        for (id, short_id) in &mut rows {
+            if owners[short_id.as_str()].is_some() {
+                continue;
+            }
+            let native = aida_core::node_alias::display_spec_id(id);
+            if **short_id != native {
+                **short_id = native;
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
         }
     }
 }
