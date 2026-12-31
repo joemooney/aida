@@ -39,6 +39,11 @@ comments:
   content: 'Auto-rejected: PR #6801 closed on the forge without merging.'
   created_at: 2026-12-31T05:40:32.754128088Z
   modified_at: 2026-12-31T05:40:32.754128088Z
+- id: 01a2ca9e-9bdf-7120-b8e0-8d8caebae62f
+  author: aida-auto-bump
+  content: 'Auto-rejected: PR #6801 closed on the forge without merging.'
+  created_at: 2026-12-31T05:42:01.951955851Z
+  modified_at: 2026-12-31T05:42:01.951955851Z
 history:
 - id: 01a2c9e8-5492-7e82-99de-72780c3f3b2b
   author: dirtlab
@@ -47,6 +52,13 @@ history:
 - id: 01a2ca9d-3f72-7cf0-867a-f509e975c747
   author: aida-auto-bump
   timestamp: 2026-12-31T05:40:32.754133462Z
+  changes:
+  - field_name: status
+    old_value: Draft
+    new_value: Rejected
+- id: 01a2ca9e-9bdf-7120-b8e0-8d9cf7fc968c
+  author: aida-auto-bump
+  timestamp: 2026-12-31T05:42:01.951962632Z
   changes:
   - field_name: status
     old_value: Draft
