@@ -24,7 +24,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T02:22:43.997106082Z
+modified_at: 2026-12-31T02:24:25.312632425Z
 req_type: Bug
 comments:
 - id: 01a2c38b-042e-7e30-a81e-4bde14273d7f
@@ -430,6 +430,15 @@ comments:
   created_at: 2026-12-31T02:22:43.997106082Z
   modified_at: 2026-12-31T02:22:43.997106082Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9e9-b5a6-7d72-b05d-3deec6d15098
+  author: joe
+  content: |
+    Addition to the brief of slice 2 (advisor, 2026-12-30): the kept path of the main checkout must equal the folder in which the kept file lies. If it does not, nothing in the file counts as kept. One more case of test e: a file copied from another project is ignored and the line is right.
+    The measure is 40 calls in 40 seconds under 3 s of processor time together; "under 50 ms" for one repeated call is a wish, and the kept part is not widened for it.
+  created_at: 2026-12-31T02:24:25.312632425Z
+  modified_at: 2026-12-31T02:24:25.312632425Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c387-f4ab-7670-aec5-4219cdd17e31
