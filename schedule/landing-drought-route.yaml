@@ -1,8 +1,8 @@
 job: landing-drought-route
-last_run: 2026-12-31T07:04:18.148003965Z
+last_run: 2026-12-31T07:11:56.968035120Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6803 landed 23:52, 6779 about 00:25
+note: 6779 lands about 00:25
