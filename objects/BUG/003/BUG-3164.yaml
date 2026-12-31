@@ -1,0 +1,35 @@
+id: 01a2cc6e-ab9e-75d1-89d3-e69e311d2893
+spec_id: BUG-3164
+agreed_id: BUG-3164
+title: Text of a reviewer is sent to the provider as text, never as a command
+description: |
+  ORIGIN (agent, 2026-12-31): seen while the text of a lane was made harmless (BUG-3151); the text of a reviewer goes to the provider on a way of its own.
+
+  ## Problem
+  The host posts the text of a reviewer on a pull request with its own account: the report of `aida review prepare --post-comment` and the comments with single findings. That text is written by a model. It must be shown as text and must never be read by the provider as an order.
+
+  ## Change wanted
+  Text of a reviewer is sent as text, never as a command. The function that does it for the text of a lane (`pr_ship::without_commands`, BUG-3151) is used for the reviewer's text too; no second one is written.
+
+  ## Acceptance
+  - [ ] The report comment goes through the function before it is sent, on GitHub and on GitLab.
+  - [ ] Each comment with a finding, and the summary that goes with it, goes through the function before it is sent, on both.
+  - [ ] A comment that is looked for again later (to post it only once, or to change it) is still found.
+  - [ ] A too long comment still keeps the provider's limit.
+  - [ ] The tests run the real publication of a review with a made-up provider and compare the bytes that are sent. With the call taken out at either place a test is red.
+status: Draft
+priority: High
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T14:08:54.686367095Z
+modified_at: 2026-12-31T14:08:54.686367095Z
+req_type: Bug
+filed_at:
+  code_sha: ae207d172123b9abfc82d0a0de1da2e308a94df3
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3e7e53a2b35
+  vendor: claude
+  session: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
