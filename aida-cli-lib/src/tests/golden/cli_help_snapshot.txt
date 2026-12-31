@@ -18871,9 +18871,9 @@ Options:
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is
           `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
-          reach the session as `seat:<name>` in Claude and Codex. Default: the role. Antigravity
-          supports `--role product --seat product` and refuses the advisor seat. It waits for mail
-          by a background command and cannot rotate yet
+          reach the session as `seat:<name>` in Claude and Codex. Only rotation defaults to the
+          role. An Antigravity agent waits for mail as the product seat only with `--seat product`.
+          It waits in the background, refuses the advisor seat and cannot rotate yet
 
       --bypass-sandbox
           Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option
@@ -19048,9 +19048,9 @@ Options:
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is
           `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
-          reach the session as `seat:<name>` in Claude and Codex. Default: the role. Antigravity
-          supports `--role product --seat product` and refuses the advisor seat. It waits for mail
-          by a background command and cannot rotate yet
+          reach the session as `seat:<name>` in Claude and Codex. Only rotation defaults to the
+          role. An Antigravity agent waits for mail as the product seat only with `--seat product`.
+          It waits in the background, refuses the advisor seat and cannot rotate yet
 
       --bypass-sandbox
           Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option
@@ -19220,9 +19220,9 @@ Options:
       --seat <NAME>
           Name the seat this session holds, e.g. `integration` for a session whose role is
           `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail
-          reach the session as `seat:<name>` in Claude and Codex. Default: the role. Antigravity
-          supports `--role product --seat product` and refuses the advisor seat. It waits for mail
-          by a background command and cannot rotate yet
+          reach the session as `seat:<name>` in Claude and Codex. Only rotation defaults to the
+          role. An Antigravity agent waits for mail as the product seat only with `--seat product`.
+          It waits in the background, refuses the advisor seat and cannot rotate yet
 
       --bypass-sandbox
           Opt into Codex or Antigravity's unsafe autonomous-mode flag. Claude refuses this option
@@ -52703,7 +52703,7 @@ Working on aida itself
       {
         "name": "seat",
         "takes_value": true,
-        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Default: the role. Antigravity supports `--role product --seat product` and refuses the advisor seat. It waits for mail by a background command and cannot rotate yet"
+        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Only rotation defaults to the role. An Antigravity agent waits for mail as the product seat only with `--seat product`. It waits in the background, refuses the advisor seat and cannot rotate yet"
       },
       {
         "name": "show-context",
@@ -52905,7 +52905,7 @@ Working on aida itself
       {
         "name": "seat",
         "takes_value": true,
-        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Default: the role. Antigravity supports `--role product --seat product` and refuses the advisor seat. It waits for mail by a background command and cannot rotate yet"
+        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Only rotation defaults to the role. An Antigravity agent waits for mail as the product seat only with `--seat product`. It waits in the background, refuses the advisor seat and cannot rotate yet"
       },
       {
         "name": "show-context",
@@ -53107,7 +53107,7 @@ Working on aida itself
       {
         "name": "seat",
         "takes_value": true,
-        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Default: the role. Antigravity supports `--role product --seat product` and refuses the advisor seat. It waits for mail by a background command and cannot rotate yet"
+        "help": "Name the seat this session holds, e.g. `integration` for a session whose role is `implementer`. Exported as `AIDA_ROTATION_SEAT`, it keys rotation handoffs and lets mail reach the session as `seat:<name>` in Claude and Codex. Only rotation defaults to the role. An Antigravity agent waits for mail as the product seat only with `--seat product`. It waits in the background, refuses the advisor seat and cannot rotate yet"
       },
       {
         "name": "show-context",

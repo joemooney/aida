@@ -29,7 +29,7 @@ fn project() -> tempfile::TempDir {
     fs::create_dir(root.join(".aida")).unwrap();
     fs::write(
         root.join(".aida/config.toml"),
-        "[agents]\nenabled = ['antigravity']\n",
+        "[agents]\nenabled = ['claude', 'codex', 'antigravity']\n",
     )
     .unwrap();
     fs::write(
@@ -322,6 +322,110 @@ cat "$AIDA_AGENT_CONTEXT_FILE" > launch.txt
                 preview.contains("Other agents send you mail here."),
                 !seated
             );
+        }
+    }
+}
+
+// trace:STORY-4551 | ai:codex
+#[cfg(unix)]
+#[test]
+fn story_4551_s4_installed_stop_refuses_nul() {
+    let dir = project();
+    let root = dir.path();
+    aida_core::scaffolding::codex_hooks::scaffold_antigravity_hooks(root, false).unwrap();
+    let installed = fs::read(root.join(".agents/hooks.json")).unwrap();
+    let hooks: serde_json::Value = serde_json::from_slice(&installed).unwrap();
+    let hook = hooks["aida-wait-reminder"]["Stop"][0]["command"]
+        .as_str()
+        .unwrap();
+    std::os::unix::fs::symlink(CLI, root.join("aida")).unwrap();
+    let valid = r#"{"fullyIdle":true,"continuationActive":false}"#;
+    for input in [
+        valid.to_owned(),
+        valid.replace("true", "tr\0ue"),
+        format!("\0{valid}"),
+        format!("{valid}\0"),
+    ] {
+        let payload = root.join("payload");
+        fs::write(&payload, &input).unwrap();
+        let out = Command::new("bash")
+            .current_dir(root.join(".agents"))
+            .env_clear()
+            .env("PATH", format!("{}:/usr/bin:/bin", root.display()))
+            .env("AIDA_ROTATION_SEAT", "product")
+            .args(["-c", hook])
+            .stdin(File::open(payload).unwrap())
+            .output()
+            .unwrap();
+        assert!(out.status.success() && out.stderr.is_empty(), "{out:?}");
+        if input == valid {
+            let reply: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+            assert_eq!(reply["decision"], "continue");
+            assert!(reply["reason"].as_str().unwrap().contains("--seat product"));
+        } else {
+            assert_eq!(out.stdout, b"{}\n", "{input:?}");
+        }
+    }
+}
+
+// trace:STORY-4551 | ai:codex
+#[test]
+fn story_4551_s4_preview_matches_child_seat() {
+    for (vendor, binary) in [
+        ("claude", "claude"),
+        ("codex", "codex"),
+        ("antigravity", "agy"),
+    ] {
+        for seated in [false, true] {
+            for no_context in [false, true] {
+                let dir = project();
+                let root = dir.path();
+                let grant = support::grant_seat_for(root, root, USER, "advisor", &["product"]);
+                test_exec::write_executable(
+                    &root.join(binary),
+                    r#"#!/bin/sh
+case " $* " in *" --probe-seat "*) echo 'seat_grant_valid=true expected_seat=true'; exit 0;; esac
+case "$1" in --version) echo 1.6.5; exit 0;; esac
+env > child.env
+"#,
+                );
+                let launch = |preview: bool| {
+                    let mut cmd = cli(root);
+                    cmd.env("AIDA_SESSION_GRANT", &grant);
+                    cmd.args(["agent", "new", vendor, "--role", "product", "--no-title"]);
+                    if seated {
+                        cmd.args(["--seat", "product"]);
+                    }
+                    if no_context {
+                        cmd.arg("--no-context");
+                    }
+                    if preview {
+                        cmd.arg("--no-exec");
+                    }
+                    let out = cmd.output().unwrap();
+                    assert!(out.status.success(), "{vendor}: {out:?}");
+                    String::from_utf8(out.stdout).unwrap()
+                };
+                let preview = launch(true);
+                launch(false);
+                let child = fs::read_to_string(root.join("child.env")).unwrap();
+                let expected = if seated {
+                    vec!["AIDA_ROTATION_SEAT=product"]
+                } else {
+                    vec![]
+                };
+                for text in [&child, &preview] {
+                    let lines: Vec<_> = text
+                        .lines()
+                        .map(str::trim)
+                        .filter(|line| line.starts_with("AIDA_ROTATION_SEAT="))
+                        .collect();
+                    assert_eq!(
+                        lines, expected,
+                        "{vendor} seated={seated} no_context={no_context}"
+                    );
+                }
+            }
         }
     }
 }
