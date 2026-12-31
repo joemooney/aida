@@ -2,7 +2,7 @@ id: 01a2c387-5b68-70e3-aa84-b9567fae159b
 spec_id: BUG-3108
 agreed_id: BUG-3108
 title: aida statusline takes 0.7 s of processor at every refresh, and all windows ask for it about once a second
-description: |-
+description: |
   ORIGIN (agent, 2026-12-29 13:39): report of another project on the load of the operator's computer, measured again here.
 
   ## What happens
@@ -19,12 +19,15 @@ description: |-
   - 40 calls in 40 s for one project cost under 3 s of processor together.
   - What the line says is at most 5 s old; a change of the seat's grant or role is seen at once.
   - The loops worker: processor time over 10 quiet minutes before and after; a new event is still acted on within the time of today.
+
+  DECISION (agent, 22:28): the kept values of the status line stand in `aida-cache` in the common git folder, not below `.aida/`.
+  Why: git never lists that folder, so the file can not make a checkout look changed in a project without our ignore rule.
 status: Approved
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T20:39:17.608631405Z
-modified_at: 2026-12-31T05:28:12.827236586Z
+modified_at: 2026-12-31T05:28:15.485908881Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:5f1daa90
@@ -639,6 +642,50 @@ history:
   - field_name: status
     old_value: InProgress
     new_value: Approved
+- id: 01a2ca91-ff7d-71a2-8815-fea92072dabc
+  author: joe
+  timestamp: 2026-12-31T05:28:15.485902241Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |-
+      ORIGIN (agent, 2026-12-29 13:39): report of another project on the load of the operator's computer, measured again here.
+
+      ## What happens
+      `aida statusline </dev/null` takes 0.75 s, 0.43 s user and 0.28 s system time, three times in a row the same. With many windows open there were 38 starts in 40 s. That is up to two thirds of a core, always, while nobody does anything.
+      The advisor's loops worker takes another 27 to 37 percent of a core without a pause.
+
+      ## Expected
+      - A call within a few seconds of the last one for the same project and seat answers from a kept result: under 50 ms of processor time.
+      - The first call is cheaper too: find what it reads each time (usage log, grants folder, store, git) and drop what the line does not show.
+      - The loops worker waits longer between two rounds while nothing has changed, and as short as today once something has.
+
+      ## Acceptance criteria
+      - A table: what one call reads and how long each part takes, before and after.
+      - 40 calls in 40 s for one project cost under 3 s of processor together.
+      - What the line says is at most 5 s old; a change of the seat's grant or role is seen at once.
+      - The loops worker: processor time over 10 quiet minutes before and after; a new event is still acted on within the time of today.
+    new_value: |
+      ORIGIN (agent, 2026-12-29 13:39): report of another project on the load of the operator's computer, measured again here.
+
+      ## What happens
+      `aida statusline </dev/null` takes 0.75 s, 0.43 s user and 0.28 s system time, three times in a row the same. With many windows open there were 38 starts in 40 s. That is up to two thirds of a core, always, while nobody does anything.
+      The advisor's loops worker takes another 27 to 37 percent of a core without a pause.
+
+      ## Expected
+      - A call within a few seconds of the last one for the same project and seat answers from a kept result: under 50 ms of processor time.
+      - The first call is cheaper too: find what it reads each time (usage log, grants folder, store, git) and drop what the line does not show.
+      - The loops worker waits longer between two rounds while nothing has changed, and as short as today once something has.
+
+      ## Acceptance criteria
+      - A table: what one call reads and how long each part takes, before and after.
+      - 40 calls in 40 s for one project cost under 3 s of processor together.
+      - What the line says is at most 5 s old; a change of the seat's grant or role is seen at once.
+      - The loops worker: processor time over 10 quiet minutes before and after; a new event is still acted on within the time of today.
+
+      DECISION (agent, 22:28): the kept values of the status line stand in `aida-cache` in the common git folder, not below `.aida/`.
+      Why: git never lists that folder, so the file can not make a checkout look changed in a project without our ignore rule.
 filed_at:
   aida_version: 0.17.0
   aida_build_sha: b20cd22fa6f
