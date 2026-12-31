@@ -1,0 +1,30 @@
+id: 01a2cd7c-0488-7910-a9bc-fc8ead4bcc03
+spec_id: TASK-4439
+agreed_id: TASK-4439
+title: Compare the inbox of the command line with the agents' tool read_inbox
+description: |-
+  ORIGIN (operator's decision, 2026-12-31): the mail trial (STORY-4656) stops after slice 5; the inbox is compared once and differences are repaired as ordinary bugs.
+
+  ## Work
+  Reading and running only, no change. Compare `aida mailbox inbox` with the MCP tool `read_inbox` on the same made-up mailbox: who the reader is taken for, which addresses belong to the reader, what counts as unread, archived and deleted mail, private mail of others, a partial history, the limits, when a read receipt is written and what happens when the write fails, the text for an empty inbox.
+
+  ## Acceptance
+  - [ ] A table on this task: each point, what the command line does, what the tool does, with file and line, and whether a difference is meant (documented), harmless or a fault.
+  - [ ] Each fault is shown by a run on a made-up mailbox and filed as its own bug, or added to BUG-3032 or BUG-3167 when it is the same cause.
+  - [ ] No difference found is a valid result.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T19:03:06.632716478Z
+modified_at: 2026-12-31T19:03:06.632716478Z
+req_type: Task
+filed_at:
+  code_sha: 0269fa4a3e4ddb86f7a14b2d6de127b9bae98ef0
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 0269fa4a3e4
+  vendor: claude
+  session: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
