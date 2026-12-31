@@ -110,7 +110,8 @@ fn bug_3113_reinit() {
         let err = cli(&root, "init").1;
         assert!(err.contains("already initialized"), "{err}");
         assert_eq!(err.contains(hint), content == OLD);
-        assert_eq!(fs::read_to_string(&path).unwrap(), content);
+        let updated = fs::read_to_string(&path).unwrap();
+        assert_eq!(updated == content, content == OLD);
     }
 }
 

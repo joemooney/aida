@@ -116,3 +116,104 @@ fn bug_3141_preview() {
         }
     }
 }
+
+#[test]
+fn bug_3141_user_names() {
+    let (_home, root) = project();
+    let path = root.join(".gitignore");
+    for name in ["review-rules.toml", "**/review-rules.toml"] {
+        fs::write(&path, format!("{OLD}{name}\n")).unwrap();
+        cli(&root, "init");
+        let updated = fs::read_to_string(&path).unwrap();
+        for file in SHARED {
+            check(&root, file, file == SHARED[1]);
+            assert_eq!(updated.contains(&format!("!{file}")), file != SHARED[1]);
+        }
+    }
+}
+
+#[test]
+fn bug_3141_comment() {
+    let (_home, root) = project();
+    let path = root.join(".gitignore");
+    fs::write(&path, format!("{OLD}# keep {}\n", SHARED[2])).unwrap();
+    cli(&root, "init");
+    check(&root, SHARED[2], false);
+    assert!(fs::read_to_string(path)
+        .unwrap()
+        .contains("!.aida/regen-check-map.toml"));
+}
+
+#[test]
+fn bug_3141_first_user_name() {
+    let home = tempfile::tempdir().unwrap();
+    let root = home.path().join("repo");
+    fs::create_dir(&root).unwrap();
+    git(&root, "init -q", 0);
+    fs::write(root.join(".gitignore"), "review-rules.toml\n").unwrap();
+    cli(
+        &root,
+        "init --git-init --footprint full --no-hooks --agent claude",
+    );
+    check(&root, SHARED[1], true);
+}
+
+#[test]
+fn bug_3141_hand_written() {
+    let (_home, root) = project();
+    let path = root.join(".gitignore");
+    fs::write(&path, super::RULE).unwrap();
+    cli(&root, "init");
+    let updated = fs::read_to_string(&path).unwrap();
+    assert!(updated.starts_with(super::RULE));
+    for file in SHARED {
+        check(&root, file, false);
+        assert_eq!(updated.matches(&format!("!{file}\n")).count(), 1);
+    }
+    cli(&root, "init");
+    assert_eq!(fs::read_to_string(path).unwrap(), updated);
+}
+
+fn unchanged(initial: Option<&str>, protected: bool) {
+    use std::os::unix::fs::PermissionsExt;
+    let (_home, root) = project();
+    let path = root.join(".gitignore");
+    if let Some(content) = initial {
+        fs::write(&path, content).unwrap();
+    }
+    if protected {
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o444)).unwrap();
+        if fs::OpenOptions::new().append(true).open(&path).is_ok() {
+            return;
+        }
+    }
+    let before = fs::read(&path).unwrap();
+    let (out, err) = cli(&root, "init");
+    assert_eq!(fs::read(path).unwrap(), before);
+    let messages = format!("{out}\n{err}");
+    if initial == Some(OLD) {
+        assert_eq!(messages.matches(".gitignore").count(), 1);
+        let line = messages.lines().find(|l| l.contains(".gitignore")).unwrap();
+        assert!(line.contains("Permission denied"), "{line}");
+        for file in SHARED {
+            assert!(line.contains(&format!("!{file}")), "{line}");
+        }
+    } else {
+        assert!(!messages.contains(".gitignore"), "{messages}");
+    }
+}
+
+#[test]
+fn bug_3141_complete_read_only() {
+    unchanged(None, true);
+}
+
+#[test]
+fn bug_3141_incomplete_read_only() {
+    unchanged(Some(OLD), true);
+}
+
+#[test]
+fn bug_3141_directory() {
+    unchanged(Some(".aida/\n"), false);
+}

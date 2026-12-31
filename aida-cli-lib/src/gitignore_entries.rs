@@ -23,10 +23,13 @@ fn shared_entries(content: &str) -> String {
         ".aida/regen-check-map.toml",
     ] {
         if content.lines().any(|line| {
-            line.trim()
-                .trim_start_matches('!')
-                .trim_end_matches('/')
-                .ends_with(path)
+            let line = line.trim();
+            let line = line.strip_prefix('!').unwrap_or(line);
+            let line = line
+                .strip_prefix('/')
+                .or_else(|| line.strip_prefix("**/"))
+                .unwrap_or(line);
+            line == path || Some(line) == path.strip_prefix(".aida/")
         }) {
             continue;
         }
@@ -410,33 +413,54 @@ pub(crate) fn append_rule(root: &std::path::Path, create: bool) -> std::io::Resu
 pub(crate) fn reinit_gitignore(root: &std::path::Path) -> Result<()> {
     use std::io::{Read, Write};
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
-    if let Some(advice) = missing_advice(root) {
-        eprintln!(".gitignore lacks the rule for .aida. {advice}");
-        return Ok(());
-    }
     let path = root.join(".gitignore");
-    if !std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() && m.nlink() == 1) {
-        return Ok(());
-    }
-    let mut file = std::fs::OpenOptions::new()
-        .read(true)
-        .append(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-        .open(path)?;
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)?;
-    let content = String::from_utf8_lossy(&bytes);
-    // A hand-written runtime rule alone is not an earlier scaffold.
-    let scaffolded = gitignore_has_discipline_pack_allow_list(&content)
-        || content
-            .lines()
-            .any(|line| matches!(line.trim(), "!.aida/aliases.toml" | "!.aida/project.toml"));
-    if scaffolded && has_aida_runtime_deny_pattern(&content) {
-        let block = shared_entries(&content);
-        if !block.is_empty() {
-            file.write_all(block.as_bytes())?;
-            println!("  Done updated .gitignore");
+    let mut block = shared_entries("");
+    let mut update = || -> std::io::Result<()> {
+        let flags = libc::O_NOFOLLOW | libc::O_NONBLOCK;
+        match std::fs::symlink_metadata(&path) {
+            Ok(m) if m.is_file() && m.nlink() == 1 => {}
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => return Ok(()),
         }
+        let mut reader = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(flags)
+            .open(&path)?;
+        let old = reader.metadata()?;
+        if !old.is_file() || old.nlink() != 1 {
+            return Err(std::io::Error::other("file changed when opened"));
+        }
+        let mut bytes = Vec::new();
+        reader.read_to_end(&mut bytes)?;
+        let content = String::from_utf8_lossy(&bytes);
+        if has_aida_runtime_deny_pattern(&content) {
+            block = shared_entries(&content);
+            if !block.is_empty() {
+                let mut file = std::fs::OpenOptions::new()
+                    .append(true)
+                    .custom_flags(flags)
+                    .open(&path)?;
+                let m = file.metadata()?;
+                if m.dev() != old.dev() || m.ino() != old.ino() || m.nlink() != 1 {
+                    return Err(std::io::Error::other("file changed before append"));
+                }
+                file.write_all(block.as_bytes())?;
+                println!("  Done updated .gitignore");
+            }
+        }
+        Ok(())
+    };
+    if let Err(e) = update() {
+        let lines = block
+            .lines()
+            .filter(|l| l.starts_with('!'))
+            .collect::<Vec<_>>();
+        eprintln!(
+            ".gitignore: {e}. Add missing lines by hand: {}",
+            lines.join(" ")
+        );
+    } else if let Some(advice) = missing_advice(root) {
+        eprintln!(".gitignore lacks the rule for .aida. {advice}");
     }
     Ok(())
 }
