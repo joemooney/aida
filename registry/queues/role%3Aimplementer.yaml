@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c6c2-77c9-7471-85f6-fe55eb263d46
+  position: -2681000
+  added_by: role:implementer
+  note: 'PR 6805: review of 32f11bb6: this drive''s receipt decided by a clock, a held member stored as completed, any git log failure marks the draft ready, the batch knows a draft by its text'
+  added_at: 2026-12-31T04:08:20.228726446Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c435-c62d-7861-b766-a6935ff7f621
   position: -2680000
   added_by: role:implementer
