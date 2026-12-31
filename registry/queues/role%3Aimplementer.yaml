@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2c897-8951-7ff1-bf0a-8c9c34c430d8
+  position: -2696000
+  added_by: role:implementer
+  note: 'PR 6806: The first part stopped at the size mark; the size is accepted, the proofs are missing (test e, exact words in f, must-fail table, measurement, gates).'
+  added_at: 2026-12-31T11:10:39.834707161Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c80e-646b-73d1-ba97-79bea0afa7dd
   position: -2695000
   added_by: role:implementer
