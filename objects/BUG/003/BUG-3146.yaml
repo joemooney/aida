@@ -26,12 +26,18 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T18:45:46.870504910Z
-modified_at: 2026-12-30T22:52:53.503878201Z
+modified_at: 2026-12-31T04:47:39.399586495Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:84159eb2
 - deferred-comment:finding-hash:d4b23039
 - deferred-comment:finding-hash:eaa88d1c
+relationships:
+- rel_type:
+    custom: implemented-by
+  target_id: 01a2ca6a-7c7f-7c03-93f7-b2f0d9a1420f
+  created_at: 2026-12-31T04:47:39.029810928Z
+  created_by: joe
 comments:
 - id: 01a2c8d2-3f85-7232-93bd-58873bf60707
   author: lane-recovery
@@ -174,6 +180,12 @@ history:
 - id: 01a2c928-08b6-7311-b9bd-cc6e7ba441a8
   author: joe
   timestamp: 2026-12-30T22:52:53.814629687Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes: []
+- id: 01a2ca6c-e24f-7182-b907-b92f42a01e5d
+  author: joe
+  timestamp: 2026-12-31T04:47:43.183593145Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
