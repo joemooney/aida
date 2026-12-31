@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "spec": "TASK-4437",
+  "publishes": [
+    {
+      "at": "2026-12-31T04:40:12.292179176Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T16:18:06.204844828Z",
+      "spec": "TASK-4437",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:30:59.215753767Z",
+      "spec": "TASK-4437",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6794,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "a2dfa7e67efc7cb9012ff2335d07ce94ffa7bc1a"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:31:15.104422327Z",
+      "spec": "TASK-4437",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "Round 1 — TASK-4437 partial. Reviewed the complete five-file landing diff on 317585decfb8e109ded44236519923cec3704ff2, tree 2af9b41ea4ede9934e5a48484c248a4b063a40cc, for head a2dfa7e67efc7cb9012ff2335d07ce94ffa7bc1a. The seven intervening commits changed identity examples in the help snapshot. The landed diff adds only the brief flag in help and the catalog. No finding depends on that drift. The merge-base diff from d2cc1d304efd790e09d00802524a8eaf3e810685 confirms the brief route is new and the role check predates it. CI pending at review time. Fast gates passed and fast compile was pending at the last successful check. The refresh failed to connect. Review used source and existing evidence.\nTASK-4437.ac5e1bef — Each of the four states has a test through the real command, with the times. verified by aida-cli/tests/task_4437_mandate_brief.rs:76–88. The binary fixture checks exact JSON bytes for absent and empty directories, active, ended and stopped records, UTC end and stop times, nulls and scope order. The PR reports all six command tests passed.\nTASK-4437.ac6c216f — With a thousand grants in a made-up home the short form opens none of them. unverified. The test at lines 118–143 clears the session selector and checks directory access time. With a selected grant, the pre-dispatch role check reads that file directly. See finding 1.\nTASK-4437.ac525274 — `--json` and `--line` give what they give today, byte for byte. verified by source comparison with 317585decfb8e109ded44236519923cec3704ff2. The full report and its serializer retain the same inputs. The line formatter preserves the drive label, ordered effective scope strings, separator and empty fallback. Existing drive and scope tests cover the line and the cap test checks report fields. See finding 4 for the missing byte-level regression test.\nThe brief action still opens the selected grant before dispatch. The completing title and commit require correction if the slice remains partial. TASK-4437 is done. For partial publication the advisor should restore in-progress before landing under BUG-2696. Deferred follow-ups cover byte-level legacy tests, terminal prompts and the second directory read.",
+        "recovery_hint": "address the review findings, move TASK-4437 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:35:06.620227496Z",
+      "spec": "TASK-4437",
+      "seat": "advisor",
+      "kind": {
+        "event": "SpecRequeued",
+        "via": "edit",
+        "actor": "joe",
+        "from": "Needs Attention",
+        "to": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:35:06.636640035Z",
+      "spec": "TASK-4437",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Needs Attention",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:50:45.498199370Z",
+      "spec": "TASK-4437",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6794,
+        "verdict": "APPROVED",
+        "reviewed_sha": "38e9762b906f2f6c154b1d84768d3af56e9ffbda"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:40:01.536411517Z",
+      "spec": "TASK-4437",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:40:01.538945477Z",
+      "spec": "TASK-4437",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
