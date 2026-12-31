@@ -1211,6 +1211,7 @@ impl RotationRun {
     /// unbound reservation of `handle` is released first, so the run takes
     /// the label over.
     // trace:BUG-2638 | ai:codex
+    #[cfg(test)]
     pub(crate) fn bind_for_role(
         project_root: &Path,
         handle: &str,

@@ -272,18 +272,6 @@ pub(crate) enum FindingKind {
     OrphanedWork,
 }
 
-impl FindingKind {
-    pub(crate) fn as_str(self) -> &'static str {
-        match self {
-            Self::DeadLane => "dead-lane",
-            Self::StaleLog => "stale-log",
-            Self::UnpickedReadyPr => "unpicked-ready-pr",
-            Self::StaleGateWait => "stale-gate-wait",
-            Self::OrphanedWork => "orphaned-work",
-        }
-    }
-}
-
 /// Where one finding goes. Exactly one route per finding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Route {

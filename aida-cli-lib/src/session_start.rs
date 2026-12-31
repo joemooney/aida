@@ -3085,7 +3085,7 @@ pub(crate) fn session_start_with_receipt(
         match crate::seat_clone::create(&project_root, &worktree_path, &branch_name, &base_ref) {
             Ok(created) => Some(created),
             Err(error) => {
-                let Some(note) = crate::seat_clone::origin_failure_fallback(
+                let Some((note, detail)) = crate::seat_clone::origin_failure_fallback(
                     fetch_base.is_some() || crate::seat_clone::seat_tree_is_explicit(&project_root),
                     &error,
                 ) else {
@@ -3095,11 +3095,12 @@ pub(crate) fn session_start_with_receipt(
                 // Host git refuses even a linked worktree under that name, so
                 // do not create one or silently ignore the requested --path.
                 // trace:TASK-2300 | ai:codex
+                // trace:BUG-3140 | ai:codex
                 if explicit_path.is_some() {
                     anyhow::bail!(
                         "cloning from origin failed or timed out, but --path {} is reserved for \
                          private seat clones and cannot host a worktree fallback; drop --path \
-                         to use an automatic worktree, or choose an ordinary worktree path",
+                         to use an automatic worktree, or choose an ordinary worktree path\n{detail}",
                         worktree_path.display()
                     );
                 }

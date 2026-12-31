@@ -280,6 +280,10 @@ fn update_grant_until(
     bail!("session grant {id} kept changing under concurrent writers; the update was not applied")
 }
 
+/// The seats whose grant may fold specs.
+// trace:BUG-3123 | ai:claude
+pub(crate) const FOLD_SEATS: &[&str] = &["advisor", "dispatch"];
+
 /// TASK-3870: run `act` while holding grant `id`'s record lock (the lock
 /// revocation takes in [`update_grant`]), only if the re-read grant is
 /// unrevoked, unexpired and an advisor or dispatch grant for `expected_seat`.
@@ -314,7 +318,7 @@ pub(crate) fn with_live_grant_locked<T>(
     if grant.expires_at <= Utc::now() {
         bail!("session grant has expired");
     }
-    if seat != expected || !matches!(seat.as_str(), "advisor" | "dispatch") {
+    if seat != expected || !FOLD_SEATS.contains(&seat.as_str()) {
         bail!("session grant is a {seat} grant, not an advisor or dispatch grant for {expected}");
     }
     let out = act();
@@ -3476,11 +3480,9 @@ fn launch_capability_digest(nonce: &str) -> String {
 }
 
 impl DetachedLaunchCapability {
+    #[cfg(test)]
     pub(crate) fn grant_id(&self) -> &str {
         &self.inner.grant_id
-    }
-    pub(crate) fn attempt(&self) -> &str {
-        &self.inner.attempt
     }
     /// Hand the capability over for its one transfer. Consumes it.
     pub(crate) fn into_transfer(self) -> DetachedLaunchTransfer {
@@ -3771,7 +3773,8 @@ fn issue_child_from_with_delegation(
         .map_err(|refusal| anyhow::Error::new(ChildGrantRefused(refusal)))?;
     // BUG-1934: a child grant is bound to the launcher minting it. An exec'd
     // worker keeps this pid and start; a spawned worker descends from it; a
-    // detached worker is stamped with [`bind_grant_to_pid`] after spawn.
+    // worker a containment wrapper re-parented is stamped after its start
+    // ([`bind_contained_launch_worker`]).
     // trace:BUG-1934 | ai:claude
     let launcher = own_process_token().context(
         "cannot bind the child grant: this launcher's process start identity could not be read",
@@ -4109,6 +4112,7 @@ pub(crate) fn cap_launch_child_expiry(id: &str, deadline: i64) -> Result<()> {
 /// all land. Fails when `pid`'s start identity cannot be read: the worker
 /// then stays unbound and is refused, never silently trusted.
 // trace:BUG-1934 | ai:claude
+#[cfg(test)]
 pub(crate) fn bind_grant_to_pid(id: &str, pid: u32) -> Result<()> {
     bind_pid_until(id, pid, None)
 }
@@ -4123,12 +4127,11 @@ fn bind_pid_until(id: &str, pid: u32, deadline: Option<std::time::Instant>) -> R
 /// TASK-2708: bind a launch child's grant (minted by [`issue_child_for`])
 /// to the worker an AIDA containment wrapper started. The wrapper re-parents
 /// the vendor under bubblewrap, so the worker named in the containment
-/// receipt is no longer the launcher's direct descendant; this is the same
-/// post-spawn stamp a detached worker gets ([`bind_grant_to_pid`]), kept in
-/// this module so grant binding has one owner. The pid comes only from an
-/// accepted receipt: an unaccepted receipt binds nothing and is refused, so a
-/// caller cannot bind a grant to a pid it merely asserts. An empty `grant_id`
-/// (a launch that holds no child grant) binds nothing.
+/// receipt is no longer the launcher's direct descendant and is stamped after
+/// its start. Kept in this module so grant binding has one owner. The pid comes
+/// only from an accepted receipt: an unaccepted receipt binds nothing and is
+/// refused, so a caller cannot bind a grant to a pid it merely asserts. An
+/// empty `grant_id` (a launch that holds no child grant) binds nothing.
 // trace:TASK-2708 | ai:claude
 pub(crate) fn bind_contained_launch_worker(
     grant_id: &str,
@@ -4414,10 +4417,6 @@ pub(crate) fn ptrace_scope_finding(
         action: "set kernel.yama.ptrace_scope to 1 (`sudo sysctl kernel.yama.ptrace_scope=1`, and persist it under /etc/sysctl.d/)".into(),
         safe_heal: false,
     })
-}
-
-pub(crate) fn grant_id(grant: &SeatGrant) -> &str {
-    &grant.id
 }
 
 // trace:STORY-1473 | ai:claude

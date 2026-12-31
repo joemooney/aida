@@ -14,12 +14,12 @@ fn this_repositorys_real_url_shapes_normalize_to_one_hub_each() {
     );
     // GitLab over ssh with a user and a port, and over https.
     assert_eq!(
-        normalize_url("ssh://git@gitlab.joemooney.com:2222/ai/aida.git"),
-        "gitlab.joemooney.com/ai/aida"
+        normalize_url("ssh://git@gitlab.example.test:2222/ai/aida.git"),
+        "gitlab.example.test/ai/aida"
     );
     assert_eq!(
-        normalize_url("https://gitlab.joemooney.com/ai/aida/"),
-        "gitlab.joemooney.com/ai/aida"
+        normalize_url("https://gitlab.example.test/ai/aida/"),
+        "gitlab.example.test/ai/aida"
     );
     assert_eq!(normalize_url("HTTPS://GitHub.com/x/y"), "github.com/x/y");
 }
@@ -39,7 +39,7 @@ fn parse_reads_hubs_and_mirrors() {
 mode = "distributed"
 [store.hubs]
 github = { urls = ["https://github.com/joemooney/aida.git", "git@github.com:joemooney/aida.git"] }
-gitlab = "ssh://git@gitlab.joemooney.com:2222/ai/aida.git"
+gitlab = "ssh://git@gitlab.example.test:2222/ai/aida.git"
 [store.sync]
 mirror_remotes = ["mirror"]
 "#,
@@ -51,7 +51,7 @@ mirror_remotes = ["mirror"]
         ["github.com/joemooney/aida"; 2]
     );
     assert_eq!(
-        set.hub_for_url("ssh://git@gitlab.joemooney.com/ai/aida")
+        set.hub_for_url("ssh://git@gitlab.example.test/ai/aida")
             .map(|h| h.name.as_str()),
         Some("gitlab")
     );
@@ -122,7 +122,7 @@ fn a_mirror_remote_that_is_also_a_hub_is_a_config_error() {
     crate::git_ops::init(repo).unwrap();
     for (name, url) in [
         ("origin", "https://github.com/joemooney/aida.git"),
-        ("gitlab", "ssh://git@gitlab.joemooney.com:2222/ai/aida.git"),
+        ("gitlab", "ssh://git@gitlab.example.test:2222/ai/aida.git"),
     ] {
         assert!(crate::git_ops::host_git_command(repo)
             .args(["remote", "add", name, url])
@@ -131,7 +131,7 @@ fn a_mirror_remote_that_is_also_a_hub_is_a_config_error() {
             .success());
     }
     let set = HubSet::parse(
-        "[store.hubs]\ngithub = \"github.com/joemooney/aida\"\ngitlab = \"gitlab.joemooney.com/ai/aida\"\n[store.sync]\nmirror_remotes = [\"gitlab\"]\n",
+        "[store.hubs]\ngithub = \"github.com/joemooney/aida\"\ngitlab = \"gitlab.example.test/ai/aida\"\n[store.sync]\nmirror_remotes = [\"gitlab\"]\n",
     )
     .unwrap();
     let conflicts = config_conflicts(repo, &set);

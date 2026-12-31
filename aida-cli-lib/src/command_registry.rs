@@ -219,6 +219,7 @@ static PRISTINE_BUILDS: std::sync::atomic::AtomicUsize = std::sync::atomic::Atom
 /// BUG-2221: observed pristine-tree construction count (tests only assert it
 /// stops growing; they never assume a starting value, since any earlier call
 /// in the process initializes the tree). trace:BUG-2221 | ai:claude
+#[cfg(test)]
 pub(crate) fn pristine_tree_builds() -> usize {
     PRISTINE_BUILDS.load(std::sync::atomic::Ordering::SeqCst)
 }

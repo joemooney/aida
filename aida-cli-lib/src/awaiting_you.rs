@@ -1112,6 +1112,7 @@ fn mail_age_label(secs: i64) -> String {
 /// PURE: takes the already-read messages + watermarks, so the counting scope is
 /// unit-testable without touching the filesystem or env.
 // trace:BUG-767 | ai:claude
+#[cfg(test)]
 pub(crate) fn split_mail_scopes(
     operator: &str,
     shared: &[String],
@@ -1128,12 +1129,13 @@ pub(crate) fn split_mail_scopes(
     )
 }
 
-/// [`split_mail_scopes`] with the session's ROLE pulled out of the shared
-/// scope: mail addressed to the role is the seat's direct mail
-/// (`role_unread`), not fleet-wide noise. Also builds the per-turn previews,
-/// the overdue-request items, and drops automated notices older than
-/// [`STALE_AUTOMATED_MAIL_SECS`] from every count into `stale_automated`.
-/// PURE: `now` is supplied (unix seconds).
+/// Split unread mail into the operator's own inbox and the shared inboxes the
+/// session reads, with the session's ROLE pulled out of the shared scope: mail
+/// addressed to the role is the seat's direct mail (`role_unread`), not
+/// fleet-wide noise. Also builds the per-turn previews, the overdue-request
+/// items, and drops automated notices older than [`STALE_AUTOMATED_MAIL_SECS`]
+/// from every count into `stale_automated`. PURE: `now` is supplied (unix
+/// seconds).
 // trace:BUG-B6B1278890774EF993D2EBC327862470-040 | ai:claude
 pub(crate) fn split_mail_scopes_for_role(
     operator: &str,
