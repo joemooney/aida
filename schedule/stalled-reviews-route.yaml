@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '6783/BUG-3118 only: known, waits for the next Claude lane'
+due_since: 2026-12-31T19:00:12.160073573Z
+due_reason: on CronJobFailed:stalled-reviews
+due_failure:
+  trip_id: stalled-reviews@2026-12-31T18:55:24.595125035Z
+  job: stalled-reviews
+  error: 'exit 1: '
