@@ -956,7 +956,9 @@ Options:
           Emit one bare canonical spec ID per line — no header, no count footer, no color. Directly
           usable in `$(...)` / xargs: `aida edit $(aida list open --short --type bug) ...`. Composes
           with every filter (`--status` / shortcut / `--type` / `--tags` / `--parent`) and honors
-          the same archive default as plain `list`. Mutually exclusive with --json / --tree
+          the same archive default as plain `list`. Mutually exclusive with --json / --tree. For the
+          human view, waiting reviews and pending decisions are omitted, so an empty list can still
+          mean work is waiting
           
           [aliases: --ids-only, --quiet]
 
@@ -31132,7 +31134,8 @@ Commands:
 Options:
       --short
           Bare spec-ids, one per line — usable in `$(...)` / xargs (mirrors `aida list human
-          --short`). Ignored when a subcommand is given
+          --short`). Ignored when a subcommand is given. Waiting reviews and pending decisions are
+          omitted, so an empty list can still mean work is waiting
 
       --format <FORMAT>
           Pin the output format regardless of whether stdout is a terminal: human = tables, toon =
@@ -34613,7 +34616,7 @@ Working on aida itself
       {
         "name": "short",
         "takes_value": false,
-        "help": "Emit one bare canonical spec ID per line — no header, no count footer, no color. Directly usable in `$(...)` / xargs: `aida edit $(aida list open --short --type bug) ...`. Composes with every filter (`--status` / shortcut / `--type` / `--tags` / `--parent`) and honors the same archive default as plain `list`. Mutually exclusive with --json / --tree"
+        "help": "Emit one bare canonical spec ID per line — no header, no count footer, no color. Directly usable in `$(...)` / xargs: `aida edit $(aida list open --short --type bug) ...`. Composes with every filter (`--status` / shortcut / `--type` / `--tags` / `--parent`) and honors the same archive default as plain `list`. Mutually exclusive with --json / --tree. For the human view, waiting reviews and pending decisions are omitted, so an empty list can still mean work is waiting"
       },
       {
         "name": "show-origin",
@@ -65134,7 +65137,7 @@ Working on aida itself
       {
         "name": "short",
         "takes_value": false,
-        "help": "Bare spec-ids, one per line — usable in `$(...)` / xargs (mirrors `aida list human --short`). Ignored when a subcommand is given"
+        "help": "Bare spec-ids, one per line — usable in `$(...)` / xargs (mirrors `aida list human --short`). Ignored when a subcommand is given. Waiting reviews and pending decisions are omitted, so an empty list can still mean work is waiting"
       }
     ],
     "hidden": false

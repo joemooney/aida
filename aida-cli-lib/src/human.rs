@@ -514,6 +514,8 @@ pub(crate) fn reviews_awaiting_human(
     project_root: &std::path::Path,
     store: &aida_core::RequirementsStore,
 ) -> Vec<ReviewAwaiting> {
+    #[cfg(all(test, unix))]
+    short_tests::REVIEWS.set(short_tests::REVIEWS.get() + 1);
     // BUG-550: the candidate set is "specs that could have an OPEN review
     // surface", NOT "specs someone remembered to mark Done". Gating on
     // `status == Done` made an open PR invisible whenever the PR was opened at
@@ -783,6 +785,20 @@ pub(crate) fn handle_list_human(short: bool, backend: &aida_core::CachedGitBacke
         .collect();
     routed_only.sort();
 
+    // trace:BUG-3161 | ai:codex
+    // `--short`: bare IDs, one per line — usable in `$(...)` / xargs. No
+    // header, footer, color, or grouping (mirrors `aida list --short`).
+    // Derived members first, then the explicitly-routed-only tail (TASK-747).
+    if short {
+        for (f, _, _) in &classified {
+            println!("{}", f.id);
+        }
+        for id in &routed_only {
+            println!("{id}");
+        }
+        return Ok(());
+    }
+
     // STORY-611: the THREE first-class pending-for-human buckets, each → its
     // drain verb. The banner already promises "a decision, review, or triage";
     // deliver all three as real lists, not pointers. trace:STORY-611
@@ -792,6 +808,8 @@ pub(crate) fn handle_list_human(short: bool, backend: &aida_core::CachedGitBacke
     // One store for every section when the backend reads the store `store`
     // came from; with `-p` naming another one, they read the backend's.
     // trace:BUG-3006 | ai:claude
+    #[cfg(all(test, unix))]
+    short_tests::DECISIONS.set(short_tests::DECISIONS.get() + 1);
     let pending_decisions = match &other {
         None => crate::partition_decision_requests(store.requirements.clone()).0,
         Some(_) => collect_decision_requests(backend).map_or_else(|_| Vec::new(), |(p, _)| p),
@@ -813,6 +831,8 @@ pub(crate) fn handle_list_human(short: bool, backend: &aida_core::CachedGitBacke
     // counts toward (and renders on) the operator's list when the policy
     // assigns `triage` to the operator (default: advisor → `aida advisor`).
     // trace:STORY-611 trace:STORY-620
+    #[cfg(all(test, unix))]
+    short_tests::FINDINGS.set(short_tests::FINDINGS.get() + 1);
     let open_findings = if seat_policy.seat_of("triage") == seats::Seat::Operator {
         collect_findings_by_spec(&store)
             .values()
@@ -822,19 +842,6 @@ pub(crate) fn handle_list_human(short: bool, backend: &aida_core::CachedGitBacke
     } else {
         0
     };
-
-    // `--short`: bare IDs, one per line — usable in `$(...)` / xargs. No
-    // header, footer, color, or grouping (mirrors `aida list --short`).
-    // Derived members first, then the explicitly-routed-only tail (TASK-747).
-    if short {
-        for (f, _, _) in &classified {
-            println!("{}", f.id);
-        }
-        for id in &routed_only {
-            println!("{id}");
-        }
-        return Ok(());
-    }
 
     println!(
         "{} what needs a human",
@@ -2160,5 +2167,179 @@ pub(crate) fn apply_sweep_choice(id: &str, choice: burndown::SweepChoice) -> Res
         // Handled by the walk loop before reaching here (they re-prompt / delegate),
         // but the match must be exhaustive.
         SweepChoice::ShowDetails | SweepChoice::AskAdvisor | SweepChoice::Skip => Ok(false),
+    }
+}
+
+// trace:BUG-3161 | ai:codex
+#[cfg(unix)]
+#[cfg(test)]
+mod short_tests {
+    use crate::test_git::submodule::{git, repo};
+    use aida_core::{DatabaseBackend, Requirement, RequirementsStore};
+    use std::{cell::Cell, fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
+
+    thread_local! {
+        pub(super) static REVIEWS: Cell<u32> = const { Cell::new(0) };
+        pub(super) static DECISIONS: Cell<u32> = const { Cell::new(0) };
+        pub(super) static FINDINGS: Cell<u32> = const { Cell::new(0) };
+    }
+
+    // Run the registered command in a separate process for its cwd and stdout.
+    #[test]
+    fn bug_3161_dispatch() -> anyhow::Result<()> {
+        let Ok(args) = fs::read_to_string("human-test-argv") else {
+            return Ok(());
+        };
+        assert!(matches!(
+            args.as_str(),
+            "aida human"
+                | "aida list human"
+                | "aida human --short"
+                | "aida list human --short"
+                | "aida -p other human --short"
+                | "aida -p other list human --short"
+        ));
+        let cli = crate::command_registry::parse_from(args.split_whitespace());
+        let path = cli.globals.project.as_deref().unwrap_or(".aida-store");
+        println!("BEGIN");
+        crate::store_sync::run_on_distributed_store(
+            &cli.command,
+            &Path::new(path).canonicalize()?,
+            None,
+        )?;
+        println!("END");
+        eprintln!(
+            "sections {} {} {}",
+            DECISIONS.get(),
+            REVIEWS.get(),
+            FINDINGS.get()
+        );
+        Ok(())
+    }
+
+    fn run(root: &Path, args: &str, expected: &str) -> String {
+        fs::write(root.join("human-test-argv"), args).unwrap();
+        let out = Command::new(crate::test_exec::current_test_runner())
+            .current_dir(root)
+            .env_clear()
+            .env("HOME", root)
+            .args([
+                "--exact",
+                "human::short_tests::bug_3161_dispatch",
+                "--nocapture",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.success(), !expected.is_empty(), "{out:?}");
+        let err = String::from_utf8(out.stderr).unwrap();
+        if expected.is_empty() {
+            return err;
+        }
+        assert!(err.contains(expected), "{err}");
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        stdout
+            .split_once("BEGIN\n")
+            .unwrap()
+            .1
+            .split_once("END\n")
+            .unwrap()
+            .0
+            .to_owned()
+    }
+
+    fn project() -> tempfile::TempDir {
+        let tmp = repo();
+        let root = tmp.path();
+        fs::create_dir_all(root.join(".aida")).unwrap();
+        fs::write(
+            root.join(".aida/config.toml"),
+            "store_path = '.aida-store'\n",
+        )
+        .unwrap();
+        tmp
+    }
+
+    #[test]
+    fn bug_3161_short_and_full() {
+        let tmp = project();
+        let root = tmp.path();
+        git(root, &["checkout", "-qb", "review"]);
+        git(root, &["add", ".aida/config.toml"]);
+        crate::test_git::submodule::commit(root, "change (BUG-3)");
+        let mut store = RequirementsStore::default();
+        for n in 1..=4 {
+            let mut r = Requirement::new(format!("item {n}"), String::new());
+            r.spec_id = Some(format!("BUG-{n}"));
+            r.set_status_from_str("Approved");
+            r.human_only = n == 1;
+            store.requirements.push(r);
+        }
+        store.requirements[3].decision_request = Some(
+            serde_json::from_value(serde_json::json!({"question":"which?", "choices":[]})).unwrap(),
+        );
+        let path = root.join(".aida-store");
+        crate::test_env::home_fixture_backend(&path)
+            .unwrap()
+            .save(&store)
+            .unwrap();
+        let queues = path.join("registry/queues");
+        fs::create_dir_all(&queues).unwrap();
+        let id = store.requirements[1].id;
+        fs::write(queues.join("user.yaml"), format!(
+            "- requirement_id: {id}\n  user_id: u\n  position: 1\n  added_by: u\n  added_at: 2026-01-01T00:00:00Z\n  for_role: human\n"
+        )).unwrap();
+        crate::test_env::home_fixture_backend(&root.join("other"))
+            .unwrap()
+            .save(&RequirementsStore::default())
+            .unwrap();
+        for args in ["aida human", "aida list human"] {
+            for prefix in ["", "-p other "] {
+                let argv = args.replacen("aida ", &format!("aida {prefix}"), 1);
+                assert_eq!(
+                    run(root, &format!("{argv} --short"), "sections 0 0 0"),
+                    "BUG-1\nBUG-2\n"
+                );
+            }
+            let full = run(root, args, "sections 1 1 1");
+            for id in ["BUG-1", "BUG-2", "BUG-3", "BUG-4"] {
+                assert!(full.contains(id), "{full}");
+            }
+        }
+    }
+
+    #[test]
+    fn bug_3161_store_errors() {
+        let tmp = project();
+        let root = tmp.path();
+        let args = "aida human --short";
+        let objects = root.join(".aida-store/objects");
+        fs::create_dir_all(objects.join("BUG/000")).unwrap();
+        fs::set_permissions(&objects, PermissionsExt::from_mode(0)).unwrap();
+        let denied = run(root, args, "");
+        // A readable second backend lets dispatch reach the project lookup
+        // even when the local cache itself could not rebuild.
+        crate::test_env::home_fixture_backend(&root.join("other"))
+            .unwrap()
+            .save(&RequirementsStore::default())
+            .unwrap();
+        let error = run(root, "aida -p other human --short", "");
+        fs::set_permissions(&objects, PermissionsExt::from_mode(0o700)).unwrap();
+        assert!(
+            denied.contains("Permission denied")
+                || denied.contains("no requirement store reachable"),
+            "{denied}"
+        );
+        assert!(error.contains("no requirement store reachable"), "{error}");
+        fs::write(objects.join("BUG/000/BUG-1.yaml"), "broken: [").unwrap();
+        assert_eq!(run(root, args, "failed to load BUG-1"), "");
+        fs::rename(root.join(".aida-store"), root.join("removed")).unwrap();
+        let out = Command::new(crate::test_exec::matching_aida_cli())
+            .current_dir(root)
+            .env_clear()
+            .env("HOME", root)
+            .args(["human", "--short"])
+            .output()
+            .unwrap();
+        assert!(!out.status.success(), "{out:?}");
     }
 }
