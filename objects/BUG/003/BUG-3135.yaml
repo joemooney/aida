@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T00:54:04.132521961Z
+modified_at: 2026-12-31T00:54:17.540548354Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -114,6 +114,27 @@ comments:
   content: 'Advisor ruling: PR 6798: As in brief-BUG-3135-r2.md: the marked line of the log is the reason; the forge''s own reason is told; the filing function is called directly; the request''s number is compared before anything is written; two specs only in the title and two pickups at once stay out.'
   created_at: 2026-12-31T00:54:03.978666333Z
   modified_at: 2026-12-31T00:54:03.978666333Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c997-2bc0-7833-b446-24d783014dff
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3135):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 13652cd33b88
+    Recorded: 2026-12-31T00:41:50.395294279+00:00
+    Findings:
+    1. unmet-claimed-ac (p2) BUG-3135.ac25ab30 — “When that fails, the watch says so in one line with the reason, and tries again later, three times at most, instead of giving up.” Use the new bug_3135_failed fixture with a watch dispatch, default output settings, and gh pr list failing with “unavailable” after metadata resolves fix/v(2). queue_cmd/work.rs:1843 embeds the retry marker and a backtick-delimited command. review_watch.rs:6163–6176 redirects both streams to a file, so aida-term/src/output_format.rs:12–18 selects agent output. cli_entry.rs:253–261, agent_errors.rs:55–64,88–119 and toon.rs:148–154 emit error followed by help. review_watch.rs:3466–3468,3592–3605 takes only the final help line. The stored diagnostic has the command but loses the reason and REVIEW_STORY_RETRY. The new classifier at 1535–1543 and 1927–1933 therefore takes the ordinary setup path, which stops after one retry at 2351–2353. Expected a reason and bounded 60/120/240-second pickup retries. Preserve a typed failure and reason across the child boundary, or consume the marked error line. Test real CLI output through log_tail and selection. bug_3135_watch supplies the marker directly, bypassing the failing boundary.
+    2. unmet-claimed-ac (p2) BUG-3135.aca5e657 — “on a pull request without a story and with more than one spec makes the story itself, by the function behind aida pr auto-queue-review, once, and starts the review with it.” For an ordinary open PR titled “TASK-77: change (BUG-8)” with both specs in the store, no story and a single untrailered commit “change”, pr_lookup.rs:2980–2999 recognizes both title IDs. The new work.rs:1805–1834 path invokes the shared writer, but review_gates.rs:1047–1055,1368–1399,909–913 counts only commit coverage for ordinary branches and skips filing. The same refusal repeats. The fixture supplies three actual commit trailers and a different fake title. Pass verified PR title evidence into the shared story creation path for this case and test it without commit trailers, preserving completion rules.
+    3. unmet-claimed-ac (p2) BUG-3135.aca5e657 — “makes the story itself ... once” and “No second story when one exists.” With two simultaneous manual pickups of the same two-spec PR, both can pass work.rs:1794–1820 and read an empty canonical inventory in review_gates.rs:1430–1450 before either reaches the separate add at 1577. Both then add a story. The pickup claim at work.rs:6810–6812 comes after the writes and --no-launch skips it. Serialize per-PR inventory and creation across producers or enforce uniqueness at the store write. Exercise overlapping pickups with a barrier before add. The sequential second pickup in bug_3135_two_specs cannot detect this.
+    4. unmet-claimed-ac (p2) BUG-3135.ac08ab24 — “When it fails, a person sees the reason and the exact command with the real branch name, quoted for the shell, not <branch>.” With the two-spec fixture, let gh pr view succeed and gh pr list return a non-network failure such as “permission denied”. The new work.rs:1843 and pr_service.rs:1524–1538 provide the quoted command, but when the subsequent metadata request itself returns a refusal, work.rs:1807–1811 discards the actual reason and prints only “could not read the branch for PR-42”. Preserve the observation's refusal or transient detail. If the branch is unavailable, give a concrete PR-number lookup to recover it. Also preserve the actual second plan lookup error at 1821–1843 instead of reporting a successful filing summary or “unavailable: STORY-N (Approved)” on a failed queue reload.
+    5. p2 — The new work.rs:1820 handoff uses a branch-only lookup for a numbered request. If PR-42 and PR-43 share feat across different bases, gh pr list --head feat --state open --limit 1 can return 43. pr_lookup.rs:195–202,443–480 and review_gates.rs:1285–1293,1577–1646 then file and queue PR-43, and live_work.rs:230–255 can bump its specs before the PR-42 plan reload fails. Pin the requested PR number before writing. The same call to the publication wrapper in pr_service.rs:1454–1517 also clears the caller's unrelated PR hold and bumps its lease scope when run from another active worktree. Use a pickup-specific entry to the shared filing logic that excludes author-session side effects. Main only returned ambiguity on this path.
+    6. test-gap (p2) — Add a command-level fake-forge watch regression covering the actual child error, output formatting, log tail, backoff and cap. The new watch test injects the already-classified message. The queue test uses --no-launch, pre-stages the story, fakes links and asserts only a lease count. Assert the selected story identity and PR scope, including an already queued story, and that a failed partial handoff is repaired without another add. The test fixture's gh pr list returns “thing” and its local range delivers TASK-77, BUG-8 and a third node-local story, so it misses the two-spec title case.
+    7. p1 — Partial completion. The live PR title and sole commit subject at 13652cd33b88f868e315fcca99844077a2f4aff9 both end in (BUG-3135). With claimed criteria unmet, use (Refs BUG-3135) in both if landing a partial fix, or satisfy the outstanding criteria before completion.
+    8. p3 — Deferred follow-up for the advisor. aida show BUG-3135 reports done. If landing a partial fix, return BUG-3135 to in-progress before landing because the BUG-2696 rule in db_reconcile.rs can complete a done spec even with a Refs trailer.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T00:54:17.280644111Z
+  modified_at: 2026-12-31T00:54:17.280644111Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
