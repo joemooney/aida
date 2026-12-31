@@ -33,7 +33,7 @@ priority: High
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-30T18:51:23.623908825Z
-modified_at: 2026-12-30T18:52:54.283314673Z
+modified_at: 2026-12-31T07:21:42.019918194Z
 req_type: Bug
 comments:
 - id: 01a2c84c-5219-7bb1-8e1b-aa9ac027e100
@@ -46,6 +46,13 @@ comments:
     d) The bytes read are the measure in the PR text, in a made-up project: 30 holds, before and after.
   created_at: 2026-12-30T18:52:54.283314673Z
   modified_at: 2026-12-30T18:52:54.283314673Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf9-dd02-7de1-90a5-ca9deef8a8e0
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief signed anew, sha 653ec4aa5509; only the stop limit of the lines is higher. 811e442ec43b is void.'
+  created_at: 2026-12-31T07:21:42.019918194Z
+  modified_at: 2026-12-31T07:21:42.019918194Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
