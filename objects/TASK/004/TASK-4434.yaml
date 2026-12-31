@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-31T01:15:57.982264853Z
+modified_at: 2026-12-31T04:42:02.498463485Z
 req_type: Task
 comments:
 - id: 01a2c65b-2745-77d1-a058-d0ee21e74a26
@@ -143,6 +143,13 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was punted on: ambiguous-spec: Words slice reached the 90-line stop rule after required mirror copying. The 11 masters have 30 additions and 36 deletions. Four generated copies bring the total to 51 additions and 62 deletions before sums. Stopped sync during the portable pack step. Makefile lines 397 and 426 invoke Cargo in both required template targets despite the no-build instruction. No publication declared.. No triage reason was given.'
   created_at: 2026-12-31T01:15:57.982254392Z
   modified_at: 2026-12-31T01:15:57.982254392Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca67-b1bd-7651-9ff4-2374f04440b3
+  author: joe
+  content: 'ADVISOR 2026-12-30: briefs signed: slice 2 sha be4efde36c7c (starts when batch 1, PR 6809, is on main), slice 3 sha 84fd85a2f659 (starts when slice 2 is on main).'
+  created_at: 2026-12-31T04:42:02.498463485Z
+  modified_at: 2026-12-31T04:42:02.498463485Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
