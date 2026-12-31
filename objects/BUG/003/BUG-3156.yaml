@@ -14,13 +14,23 @@ description: |-
   - [ ] Every other section of the same `doctor` run is reported as without the pipe.
   - [ ] With an ordinary `.gitignore` the output of `aida doctor` is unchanged.
   - [ ] The line about a linked `.gitignore` says that git does not read it and that the checkout needs a real file; the tests that quote the line are brought up to date.
-status: Approved
+status: Superseded
 priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-31T02:10:32.909864626Z
-modified_at: 2026-12-31T02:10:32.909864626Z
+modified_at: 2026-12-31T04:43:08.527433547Z
 req_type: Bug
+history:
+- id: 01a2ca68-b16f-7903-a0b0-3e15e901dbbf
+  author: joe
+  timestamp: 2026-12-31T04:43:08.527429625Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: Superseded
 filed_at:
   code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
   branch: main
