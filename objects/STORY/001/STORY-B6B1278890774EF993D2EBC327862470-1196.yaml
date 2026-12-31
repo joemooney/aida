@@ -1,0 +1,42 @@
+id: 01a2cc27-189e-7393-8ff8-416315af90a8
+spec_id: STORY-b6b1278890774ef993d2ebc327862470-1196
+title: 'Review PR-6824: [AI:claude] chore(batch): the shorter workflow guide and a build job that asks the forge again (Refs TASK-4434) (BUG-3144)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `(no-sess`) for branch `batch-5-easy`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6824>
+  - Branch: `batch-5-easy` → `main`
+
+  ## Covers
+
+  - BUG-3144
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4434
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6824` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Approved
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T12:50:43.998106988Z
+modified_at: 2026-12-31T12:50:43.998106988Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 3e7e53a2b35a43170561a58d77f78fd1a547fd3e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 3e7e53a2b35
+  vendor: claude
+  session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
