@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "spec": "BUG-3146",
+  "publishes": [
+    {
+      "at": "2026-12-31T05:38:01.039030859Z",
+      "closed_by": "edit"
+    }
+  ],
+  "events": [
+    {
+      "ts": "2026-12-30T18:53:13.915140465Z",
+      "spec": "BUG-3146",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Draft",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:51:32.404657528Z",
+      "spec": "BUG-3146",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6795,
+        "verdict": "CHANGES REQUESTED",
+        "reviewed_sha": "ceb50267f538105c783622edc8b6b9de1131916f"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:51:51.867926862Z",
+      "spec": "BUG-3146",
+      "kind": {
+        "event": "SpecShelved",
+        "phase": "reviewer",
+        "kind": "verdict:request-changes",
+        "detail": "BUG-3146 ⚠️ PARTIAL. Request changes for the non-pipe device regression. Round 1 reviewed the full diff from protected main d827ef52ea6abf6a71db311efa8c3809e71d6124 to landed tree d6028aae0c210841840d20a0da7b0c2f94533190 and checked the merge-base diff. The head is three commits behind. None of the findings depends on intervening changes. CI pending at review time. Source review only.\nBUG-3146.ac584275 verified by run_init at init_cmd.rs:5585-5604 and the fresh and initialized root FIFO cases in cargo test -p aida-cli-lib bug_3146_pipes. The real CLI runs with and without --refresh under a 20-second timeout. The test requires exit 1, the named pipe diagnostic and an identical project metadata snapshot.\nBUG-3146.ac2e9413 verified by the same preflight following symlinks for both paths before bootstrap, setup or refresh, and the initialized nested FIFO and root symlink cases in cargo test -p aida-cli-lib bug_3146_pipes. Fresh variants lack direct test coverage.\nBUG-3146.ac814228 verified by comparing the regular-file branch against main. It continues into the identical init code without emitting text or writing files. cargo test -p aida-cli-lib bug_3146_ordinary checks the ordinary file case's status and path inventory only.\nBUG-3146 bug protocol, the PR touches at least one test file, met by aida-cli-lib/src/tests/bug_3053_init_probes.rs. The supplied untraced list maps to the two new BUG-3146 tests above. The PR title and sole commit use (BUG-3146). The spec is approved. The blocker concerns non-pipe inputs outside the claimed cases.",
+        "recovery_hint": "address the review findings, move BUG-3146 back to In Progress, and clear the PR hold only after approval"
+      }
+    },
+    {
+      "ts": "2026-12-30T22:52:54.535145401Z",
+      "spec": "BUG-3146",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "Approved",
+        "after": "Approved"
+      }
+    },
+    {
+      "ts": "2026-12-31T01:49:05.994982153Z",
+      "spec": "BUG-3146",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6795,
+        "verdict": "APPROVED",
+        "reviewed_sha": "49a9fe8261388bac39f9d66283630b7a30553857"
+      }
+    },
+    {
+      "ts": "2026-12-31T04:55:38.920441848Z",
+      "spec": "BUG-3146",
+      "seat": "advisor",
+      "kind": {
+        "event": "ReviewVerdictRecorded",
+        "pr": 6809,
+        "verdict": "APPROVED",
+        "reviewed_sha": "4e2ffcc75186553ae1ff08b87e065f5faa7345dc"
+      }
+    },
+    {
+      "ts": "2026-12-31T05:38:00.748612224Z",
+      "spec": "BUG-3146",
+      "seat": "advisor",
+      "kind": {
+        "event": "DispositionChanged",
+        "before": "In Progress",
+        "after": "Completed"
+      }
+    },
+    {
+      "ts": "2026-12-31T05:38:00.751168845Z",
+      "spec": "BUG-3146",
+      "kind": {
+        "event": "SpecCompleted",
+        "commit": "",
+        "closed_by": "edit"
+      }
+    }
+  ]
+}
