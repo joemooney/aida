@@ -5,4 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '02:3x: landed 01:49 and 02:12; 6805 7 of 9 green; 6798 and batch 4 approved behind it'
+note: '[STUCK-MERGE] #6819 is approved at 1d977d0f but held, and has not landed for 36 min: rework hold: CHANGES REQUESTED for PR-6819 at b7a6b25ad596 (covered specs are missing; human clear required) -> rule on the hold on #6819, then land it'
+due_since: 2026-12-31T11:00:50.402529990Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-31T11:00:50Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6819 is approved at 1d977d0f but held, and has not landed for 36 min: rework hold: CHANGES REQUESTED for PR-6819 at b7a6b25ad596 (covered specs are missing; human clear required) -> rule on the hold on #6819, then land it'
