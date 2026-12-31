@@ -19,8 +19,16 @@ priority: Low
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-26T22:27:04.808534951Z
-modified_at: 2026-12-31T04:36:15.374011133Z
+modified_at: 2026-12-31T04:36:17.855574184Z
 req_type: Task
+comments:
+- id: 01a2ca62-6f60-76b2-a9c0-ec63abc6e88b
+  author: joe
+  content: 'ADVISOR 2026-12-30: approved for the two help texts only (--rotate, --delegate-seat), as Refs. If either text stands in code that handles grants, it leaves the batch. The other points stay open; the codex run needs a person.'
+  created_at: 2026-12-31T04:36:17.855574184Z
+  modified_at: 2026-12-31T04:36:17.855574184Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2b49b-4db8-74d1-8b60-5b28da50e950
   author: joe
