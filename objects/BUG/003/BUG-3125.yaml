@@ -29,7 +29,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T10:14:20.752080206Z
-modified_at: 2026-12-31T02:23:54.395952646Z
+modified_at: 2026-12-31T02:30:28.718253280Z
 req_type: Bug
 comments:
 - id: 01a2c6ad-542b-75f0-9e0b-a309e5fc1331
@@ -128,6 +128,20 @@ comments:
   created_at: 2026-12-31T02:23:54.395952646Z
   modified_at: 2026-12-31T02:23:54.395952646Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9ef-3dc3-7e13-a87d-0f3bde4cf367
+  author: joe
+  content: |
+    FINDING (agent, 2026-12-30): the repair misses one moment, read from the code, not yet shown by a test.
+    The red names the process with a readable executable path, but "sha unknown": so `readlink` on its `exe` still worked and the next reads did not. That is a process that is ENDING: the kernel has already given back its memory (then `exe` can no longer be read) but it is not yet a zombie, because its open files are closed in between. During that time its state in `stat` is still "running". `writer_gone` accepts only a missing process, another start time or a zombie without further threads, so it answers "still there", and the scan refuses.
+    Two ways to close it, both only for a writer that could not be identified, so an ordinary scan costs nothing more:
+    1. Look again for a short time (for example ten times, 20 ms apart) and judge by the LAST look: gone, or identified by a new reading of the executable, or still unknown and then refused as today. No new rule about what counts as gone.
+    2. Read the "exiting" mark in the flags of `stat`. More exact, but a second rule of its own, and the guard on process identity readers would have to know it.
+    Product's choice is 1: doubt still means "still there", only later. A real unknown writer is refused as before, about 0.2 s later.
+    Test: a made-up process folder whose `exe` disappears first and whose state turns to a zombie after the second look (accepted), and one that stays "running" without a readable `exe` (refused, with the words of today).
+  created_at: 2026-12-31T02:30:28.718253280Z
+  modified_at: 2026-12-31T02:30:28.718253280Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
 - id: 01a2c677-e8a5-7af2-b663-a783d53d7ce6
