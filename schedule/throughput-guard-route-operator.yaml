@@ -1,8 +1,8 @@
 job: throughput-guard-route-operator
-note: 'no landing for 120 min with 3 stall(s): [STUCK-REWORK] #6635 has changes requested at be3bd624 (round 2) and no lane or session on it for 66 min; [STUCK-REWORK] #6641 has changes requested at 83259815 (round 1) and no lane or session on it for 109 min; [STUCK-REWORK] #6642 has changes requested at 03115ef8 (round 1) and no lane or session on it for 74 min'
+note: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #6838 is approved at bd3dee16 and has not landed for 142 min (approved at bd3dee162438); [STUCK-MERGE] #6842 is approved at ca0adc4d and has not landed for 146 min (approved at ca0adc4d31d4)'
 due_since: 2026-11-20T22:17:35.241187246Z
 due_reason: on CronJobFired:throughput-guard-route-operator
 due_failure:
-  trip_id: throughput-guard-route-operator@2026-12-27T20:47:36Z
+  trip_id: throughput-guard-route-operator@2026-12-31T23:02:41Z
   job: throughput-guard
-  error: 'no landing for 120 min with 3 stall(s): [STUCK-REWORK] #6635 has changes requested at be3bd624 (round 2) and no lane or session on it for 66 min; [STUCK-REWORK] #6641 has changes requested at 83259815 (round 1) and no lane or session on it for 109 min; [STUCK-REWORK] #6642 has changes requested at 03115ef8 (round 1) and no lane or session on it for 74 min'
+  error: 'no landing for 120 min with 2 stall(s): [STUCK-MERGE] #6838 is approved at bd3dee16 and has not landed for 142 min (approved at bd3dee162438); [STUCK-MERGE] #6842 is approved at ca0adc4d and has not landed for 146 min (approved at ca0adc4d31d4)'
