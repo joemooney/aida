@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T00:36:29.910616185Z
+modified_at: 2026-12-31T00:37:00.417105293Z
 req_type: Bug
 relationships:
 - rel_type:
@@ -66,6 +66,12 @@ comments:
   content: 'Lane exit evidence: retained branch `bug-3135-two-specs-review` at head `13652cd33b88f868e315fcca99844077a2f4aff9`.'
   created_at: 2026-12-31T00:36:29.910610366Z
   modified_at: 2026-12-31T00:36:29.910610366Z
+  session_id: 01a2c8ba436b
+- id: 01a2c987-5981-7592-934d-3b4dae4f1cc0
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `bug-3135-two-specs-review` at head `unavailable`.'
+  created_at: 2026-12-31T00:37:00.417094452Z
+  modified_at: 2026-12-31T00:37:00.417094452Z
   session_id: 01a2c8ba436b
 history:
 - id: 01a2c754-2be4-75f1-b37e-124bf8c4f169
