@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T13:49:32.219220243Z
+modified_at: 2026-12-31T13:49:49.258591101Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -1011,6 +1011,18 @@ comments:
     Aim at 20 program and 90 test lines, stop above 60 or 270.
   created_at: 2026-12-31T12:57:29.514270845Z
   modified_at: 2026-12-31T12:57:29.514270845Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc5d-329c-75f1-b117-758036c38cdf
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on the fourth review of PR 6799 (53599179, STORY-4658 slice 2). The finding is true. The PR is PARKED as a draft: four rounds are the limit, only a person allows one more review; the question is on the operator's page. Until then nothing is pushed. No sixth round.
+    THE FAULT: somebody starts work on a paused project with the internal identity (UUID) of a change instead of its spec ID, and that UUID happens to look like a spec ID (a letter first, then digits only). The search for open requests then asked the forge for the UUID text, found nothing, and `check_start` (project_pause.rs) takes this "nothing" as the answer for the spec ID. The start of work that is under way is refused.
+    THE REPAIR, prepared locally: in `check_start` an answer that was given for another text than the spec ID counts only when it is "yes" or an error; a "no" counts only when `spec` equals the resolved ID (letter case does not matter). Else `check_impl` asks for the spec ID, as main does. Three to five program lines; nothing else.
+    TESTS: `session start --owns <UUID> --branch custom`, paused, an open request that names the spec ID, with two fixed UUIDs (one that looks like a spec ID, one that does not): admitted both; without an open request: refused both, code 45. The number of forge questions for a start by spec ID, and for a project that is not paused, is the same as before (the present counting tests stay). MUST FAIL: the comparison taken out.
+    The title stays "(STORY-4658)": with this point the criterion is met.
+  created_at: 2026-12-31T13:49:49.258591101Z
+  modified_at: 2026-12-31T13:49:49.258591101Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
