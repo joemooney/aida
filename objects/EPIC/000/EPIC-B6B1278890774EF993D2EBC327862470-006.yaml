@@ -39,7 +39,7 @@ priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-19T20:30:33.110562680Z
-modified_at: 2026-12-31T04:54:48.839186425Z
+modified_at: 2026-12-31T04:59:40.137737795Z
 req_type: Epic
 tags:
 - agent
@@ -62,6 +62,10 @@ relationships:
 - rel_type: Parent
   target_id: 01a29000-c5db-7ad3-a144-67ae08f37be9
   created_at: 2026-12-21T05:57:15.543058705Z
+  created_by: joe
+- rel_type: Supersedes
+  target_id: 01a29000-8945-7f83-91f5-42cf7482c8eb
+  created_at: 2026-12-31T04:59:39.893858980Z
   created_by: joe
 comments:
 - id: 01a29126-893f-7fc3-ab10-6225d8579499
@@ -160,6 +164,12 @@ history:
   timestamp: 2026-12-21T05:57:18.436982520Z
   session_id: 01a2960f-e0dc-7550-be3c-6896737499ad
   harness_version: 2.1.353 (Claude Code)
+  changes: []
+- id: 01a2ca77-e062-7ce3-9cd2-8ca0949770fe
+  author: joe
+  timestamp: 2026-12-31T04:59:43.586980160Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
   changes: []
 filed_at:
   code_sha: 5048ddcae781f9d1390e58c66818c416a75d36f8
