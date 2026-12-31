@@ -11,12 +11,12 @@ description: |
   - [ ] The parent, child ended with 0 and no readable result of THIS run: the change counts as "no result", with that text; it is neither finished nor failed work, nothing is parked, and the batch goes on or stops as for a child that reported nothing.
   - [ ] A file left over from an earlier run is not taken for the result of this one.
   - [ ] A test through the real writer and the real reader, with a folder that can not be written.
-status: Done
+status: Approved
 priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
-modified_at: 2026-12-31T20:59:24.429690537Z
+modified_at: 2026-12-31T20:59:29.095472611Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:375dc351
@@ -148,6 +148,15 @@ history:
   timestamp: 2026-12-31T20:22:08.364408933Z
   session_id: 01a2cdc1e9ce
   changes: []
+- id: 01a2cde6-9111-7aa2-bfde-5cd86810eba0
+  author: joe
+  timestamp: 2026-12-31T20:59:29.425402154Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Done
+    new_value: Approved
 filed_at:
   code_sha: 27c000cd60767d86abbdc5860b2a5310bf72e121
   branch: main
@@ -157,3 +166,6 @@ filed_at:
   vendor: claude
   session: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+implementation_info:
+  implemented: false
+  reopened_at_sha: 57ab1b8e8207c80d59568a3965f7d6420e993484
