@@ -22,7 +22,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T11:42:43.145976364Z
-modified_at: 2026-12-31T04:08:08.507892563Z
+modified_at: 2026-12-31T04:08:16.718925685Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:309f9caf
@@ -203,6 +203,27 @@ comments:
   content: 'Advisor ruling: PR 6805: As in brief-BUG-3130-r2.md: receipt names noted when the driver is made, a state of its own for a held member with every reader checked, only a confirmed missing object is ready as today, a field instead of the text PR- through the sidecar.'
   created_at: 2026-12-31T04:08:03.845564120Z
   modified_at: 2026-12-31T04:08:03.845564120Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2ca48-c583-77b2-876e-588efcd5bbbf
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3130):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 32f11bb67a00
+    Recorded: 2026-12-31T03:34:32.500283380+00:00
+    Findings:
+    1. BUG-3130 AC4 says “A draft of an earlier attempt that is used again is marked ready as today”. Write PR-77’s receipt at T and construct a separate driver at T+1s. Reuse the same open, untagged draft with no newer commit. Pinned main 2eec1f8d74f3 calls mark_change_ready. The new phase_driver.rs:1048–1062 comparison includes T, returns Held and suppresses readiness even if adoption happens minutes later. Track the publishing attempt explicitly and exercise two distinct attempts inside the tolerance window.
+    2. A held draft is counted as a merge during a live batch. Use a normal phase-1 adoption of PR-77 with a fresh receipt and a genuinely red required CI check, CI wait enabled and no auto-fix. On 2eec1f8d74f3 the drive reaches finish_ci, returns CiRed and stores failed. The new Held return at phase_driver_trait.rs:1251 and auto_complete.rs:4438 gives exit 0, no_change=false and a PR number. drain_gate.rs:1857 passes this to drain_state.rs:1179–1224, which stores completed and emits PhaseDonePr. While the next member runs, drain_state.rs:1779–1815 counts the still-draft PR as merged and last ship even though the batch skips it. Persist an explicit held outcome outside merge accounting and test the live snapshot.
+    3. BUG-3130 AC1 says “The drive says so in one line and names the command that marks it ready.” With fresh receipt PR-77 and an inconclusive preflight that leaves the PR open under a merge hold, phase-1 recovery finds the draft. phase_driver_trait.rs:1432–1435 prints only “PR-77 stays a draft for manual review.” The subsequent Failed hint at auto_complete.rs:2248 names session resume. The new branch drops the forge-specific ready command in both output modes. Include the appropriate command and preserve the preflight diagnostic. Main 2eec1f8d74f3 attempted readiness here.
+    4. BUG-3130 AC3 says “How the drive goes on with such a request (stop for a person, or ask the lane once more whether the work is finished) is decided on the spec before the code”. The advisor chose a human stop. With a fresh PR-77 receipt, a phase-1 failure containing “database is locked”, successful spec lookup and no pending fast gate, phase_driver_trait.rs:1432 returns None after recognizing Held. auto_complete.rs:4301–4319 and 3577 reclassify CacheLocked and continue into another run_implementer with the configured two retries. Preserve the original failure but stop automatic relaunch once the draft is recognized. Main 2eec1f8d74f3 instead adopted the PR for CI.
+    5. BUG-3130 AC1 says “A draft the host opened because the lane did not declare its work finished stays a draft in a drive.” Let the host successfully open the draft with a local commit and fresh receipt, then fail only the drive’s git log invocation with an I/O error. ship_from_seat.rs:3276 returns Err and the new if let Ok at phase_driver.rs:1048 falls through to mark_change_ready at 1072, the same unsafe action as main 2eec1f8d74f3. Distinguish a confirmed missing object from failure to read available history. The missing-object control does not cover this failure.
+    6. The new batch branches at auto_complete.rs:5478 and 6151 depend on the held summary prefix. The committed orchestration test checks stderr for drafts and held_reason only for manual holds. The PR describes removing the temporary batch control. Keep serial and pipelined regressions that check the draft reason survives the sidecar, skips serial review, advances to an independent member and excludes the draft from shipped totals. Main 2eec1f8d74f3 had no draft-specific batch branch.
+    7. BUG-3130 has unmet criteria. Both the PR title and sole commit 32f11bb67a00 end in (BUG-3130). Complete the fixes or use (Refs BUG-3130) in the title and commit subjects for a partial publication.
+    8. Deferred follow-up for the advisor. aida show BUG-3130 reports Done from the publication push. Reset the spec to In Progress before a partial PR lands so BUG-2696 in db_reconcile.rs does not complete it from Refs evidence.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T04:08:16.515486141Z
+  modified_at: 2026-12-31T04:08:16.515486141Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
