@@ -14,6 +14,33 @@ use crate::{gitignore_has_discipline_pack_allow_list, has_aida_runtime_deny_patt
 // trace:STORY-410 | ai:claude
 // ──────────────────────────────────────────────────────────────────────────
 
+// trace:BUG-3141 | ai:codex
+fn shared_entries(content: &str) -> String {
+    let mut block = String::new();
+    for path in [
+        ".aida/reserved-paths.toml",
+        ".aida/review-rules.toml",
+        ".aida/regen-check-map.toml",
+    ] {
+        if content.lines().any(|line| {
+            line.trim()
+                .trim_start_matches('!')
+                .trim_end_matches('/')
+                .ends_with(path)
+        }) {
+            continue;
+        }
+        if block.is_empty() {
+            block.push_str(
+                "\n# Share project reservations, review rules and regeneration checks.\n\
+                 # Review and regeneration read these settings from committed revisions.\n",
+            );
+        }
+        block.push_str(&format!("!{path}\n"));
+    }
+    block
+}
+
 /// Append AIDA's `.gitignore` entries if any are missing. Returns `true` if a
 /// new entry was written (so callers can echo "updated .gitignore"); `false`
 /// if everything was already covered or the file had to be created from
@@ -142,10 +169,11 @@ pub(crate) fn add_aida_gitignore_entries(
         std::fs::write(
             &gitignore_path,
             format!(
-                "{}{}{}{}{}{}{}{}{}",
+                "{}{}{}{}{}{}{}{}{}{}",
                 store_entry,
                 runtime_entry,
                 project_manifest_entry,
+                shared_entries(""),
                 discipline_pack_entry,
                 claude_local_entry,
                 rules_sync_entry,
@@ -180,6 +208,11 @@ pub(crate) fn add_aida_gitignore_entries(
             .ends_with(".aida/project.toml")
     }) {
         file.write_all(project_manifest_entry.as_bytes())?;
+        wrote = true;
+    }
+    let shared = shared_entries(&content);
+    if !shared.is_empty() {
+        file.write_all(shared.as_bytes())?;
         wrote = true;
     }
     if !gitignore_has_discipline_pack_allow_list(&content) {
@@ -373,10 +406,39 @@ pub(crate) fn append_rule(root: &std::path::Path, create: bool) -> std::io::Resu
     file.write_all(&block)
 }
 
-pub(crate) fn hint_missing_rule(root: &std::path::Path) {
+// trace:BUG-3141 | ai:codex
+pub(crate) fn reinit_gitignore(root: &std::path::Path) -> Result<()> {
+    use std::io::{Read, Write};
+    use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     if let Some(advice) = missing_advice(root) {
         eprintln!(".gitignore lacks the rule for .aida. {advice}");
+        return Ok(());
     }
+    let path = root.join(".gitignore");
+    if !std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() && m.nlink() == 1) {
+        return Ok(());
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .read(true)
+        .append(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)?;
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    let content = String::from_utf8_lossy(&bytes);
+    // A hand-written runtime rule alone is not an earlier scaffold.
+    let scaffolded = gitignore_has_discipline_pack_allow_list(&content)
+        || content
+            .lines()
+            .any(|line| matches!(line.trim(), "!.aida/aliases.toml" | "!.aida/project.toml"));
+    if scaffolded && has_aida_runtime_deny_pattern(&content) {
+        let block = shared_entries(&content);
+        if !block.is_empty() {
+            file.write_all(block.as_bytes())?;
+            println!("  Done updated .gitignore");
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

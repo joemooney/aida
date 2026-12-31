@@ -10,6 +10,8 @@ The one-time and once-in-a-while plumbing: the commands that *establish* an AIDA
 
 *(Covered deeply in [Chapter 1](01-getting-started.md#aida-init).)* The one-time bootstrap that turns a git repo into an AIDA project — store + cache + selected agent scaffolding, plus first-machine-global defaults. MCP registration is explicit opt-in with `--with-mcp`; the CLI is the default surface for CLI-capable agents. See the [operator route](../operator-setup.md) for adopted projects and sibling-store setup. Everything else in this chapter either *re-runs a slice* of what `init` set up (`scaffold`, `memories`, `statusline`) or *configures* it after the fact (`config`, `type`, `feature`, `node`). If you're reading Chapter 7 to set up a project, start there.
 
+Under `.aida/`, the `.gitignore` rules from `aida init` let the team share `config.toml`, `aliases.toml`, `project.toml`, `reserved-paths.toml`, `review-rules.toml`, `regen-check-map.toml` and the `discipline/` directory.
+
 `aida init DIR --gitlab HOST/GROUP` checks project CI/CD after publication.
 Disabled CI/CD requires an affirmative terminal answer or explicit
 `--gitlab-enable-ci`; headless runs never prompt or enable it implicitly.
