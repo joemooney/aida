@@ -5,4 +5,10 @@ last_by:
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: '6825: rework hold of round 1; approved at 22d0bd15, the landing script clears it after green CI'
+note: '[STUCK-MERGE] #6830 is approved at 65949143 and has not landed for 22 min (approved at 659491430b4c) -> land #6830 (the reconciler shows BLOCKED: wait)'
+due_since: 2026-12-31T16:00:18.695235444Z
+due_reason: on CronJobFired:throughput-guard-route-advisor
+due_failure:
+  trip_id: throughput-guard-route-advisor@2026-12-31T16:00:18Z
+  job: throughput-guard
+  error: '[STUCK-MERGE] #6830 is approved at 65949143 and has not landed for 22 min (approved at 659491430b4c) -> land #6830 (the reconciler shows BLOCKED: wait)'
