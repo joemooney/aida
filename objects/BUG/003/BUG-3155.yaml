@@ -18,6 +18,8 @@ feature: Uncategorized
 created_at: 2026-12-31T01:06:21.292594381Z
 modified_at: 2026-12-31T20:21:34.141979413Z
 req_type: Bug
+tags:
+- deferred-comment:finding-hash:375dc351
 relationships:
 - rel_type:
     custom: implemented-by
@@ -78,6 +80,18 @@ comments:
   created_at: 2026-12-31T20:21:34.141970116Z
   modified_at: 2026-12-31T20:21:34.141970116Z
   session_id: 01a2cd163627
+- id: 01a2cdc4-264c-70d2-ae58-9c9804a18f4f
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:375dc351
+
+    from-review:BUG-3155
+    Reviewed sha: 27f961dbf43776fba8682f4af9e03dfe34365576
+
+    BUG-3155.ac9848bc requires “The parent, child ended with 0 and no readable result of THIS run: the change counts as "no result", with that text; it is neither finished nor failed work, nothing is parked, and the batch goes on or stops as for a child that reported nothing.” Use the test's silent exit-0 child with no payload in a production pipelined batch. The changed success branch in drain_batch.rs:816–818 calls pipelined_child_reported_nothing, which sets failed Phase::Ci and puts “no result” only in failure.reason. auto_complete.rs:5741–5766 and 5450–5460 discard that reason and return Failed(Ci). The human summary at drain_batch.rs:2444 reports “phase 2 failed” and tells the user to fix the spec. JSON reports outcome failed with null halt_reason. Next-N and chain share this behavior. Main 57ab1b8e8207c80d59568a3965f7d6420e993484 returned ok for the same missing file, so this is incomplete acceptance rather than a regression. Preserve a distinct no-result disposition through the scheduler and summaries, retaining the stop and no-park behavior. Exercise the real pipelined scheduler and emitted text, since the new Pair test checks only stopped_at, shipped, shelved and launch count.
+  created_at: 2026-12-31T20:21:53.868502226Z
+  modified_at: 2026-12-31T20:21:53.868502226Z
+  session_id: 01a2cdc1e9ce
 history:
 - id: 01a2cc2a-b15a-7da1-ae5e-5dab993b28aa
   author: joe
