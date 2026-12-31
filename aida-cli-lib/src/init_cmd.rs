@@ -3549,6 +3549,8 @@ pub(crate) fn handle_init_distributed_worktree(
             return Ok(false);
         }
         maybe_repair_codex_hooks_on_reinit(&cwd, agent, no_hooks)?;
+        // trace:BUG-3113 | ai:codex
+        crate::gitignore_entries::hint_missing_rule(&cwd);
         eprintln!(
             "{} AIDA distributed mode is already initialized (.aida/config.toml exists).",
             "!".yellow()
@@ -4727,6 +4729,8 @@ pub(crate) fn handle_init_distributed_sibling(
     // repair could run. trace:BUG-1587 | ai:codex
     if sibling_init_marker_exists(&cwd) && !force {
         maybe_repair_codex_hooks_on_reinit(&cwd, agent, no_hooks)?;
+        // trace:BUG-3113 | ai:codex
+        crate::gitignore_entries::hint_missing_rule(&cwd);
         eprintln!(
             "{} AIDA distributed mode is already initialized (.aida/config.toml exists).",
             "!".yellow()

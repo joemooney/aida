@@ -1500,6 +1500,22 @@ ops = ["ship"]   # any of: ship, sketch-signoff, dispatch, hold-clear, relay-res
 - `aida mandate status` lists the action counts and the last 10 actions, and
   `aida digest` has a "Mandate-driven" section.
 
+**For programs.** `aida mandate status --json --brief` prints one line without
+reading grants or sending expiry notices. The end stays the scheduled UTC time
+even after a stop. A missing or empty mandate directory gives `none`.
+
+```jsonl
+{"state":"active","ends_at":"2026-12-30T18:00:00Z","stopped_at":null,"scopes":["drive"]}
+{"state":"ended","ends_at":"2026-12-29T18:00:00Z","stopped_at":null,"scopes":["ship-held","dispatch"]}
+{"state":"stopped","ends_at":"2026-12-30T18:00:00Z","stopped_at":"2026-12-30T16:00:00Z","scopes":["ship-held"]}
+{"state":"none","ends_at":null,"stopped_at":null,"scopes":[]}
+```
+
+If the directory cannot be listed, or any record is unusable and no valid
+mandate is active, the command exits nonzero with empty stdout and a reason
+on stderr. A valid active mandate takes precedence over unusable records.
+Use `--brief` with `--json` alone, without `--all` or `--line`.
+
 **Before you leave.** `aida mandate start --drive` and
 `aida doctor check mandate-drive` warn in these cases:
 

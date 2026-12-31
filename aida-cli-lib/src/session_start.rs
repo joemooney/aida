@@ -2963,7 +2963,19 @@ pub(crate) fn session_start_with_receipt(
             Some(&branch_name),
             (clone_reentry || reuse_existing_worktree_path).then_some(worktree_path.as_path()),
         )?;
-        if !branch_exists_anywhere(&project_root, &branch_name) {
+        // trace:BUG-3115 | ai:codex
+        if !session_git_ref_exists(&project_root, &format!("refs/heads/{branch_name}"))
+            && !aida_core::git_ops::probe_remote_branch(&project_root, "origin", &branch_name)
+                .map_err(|error| {
+                    let detail = crate::gitlab_project_create::redact_url_userinfo(
+                        error.to_string().lines().next().unwrap_or_default(),
+                    );
+                    anyhow::anyhow!(
+                        "could not look up open change head `{branch_name}` because origin did not answer: \
+                         {detail}. Nothing was started. It is safe to try again."
+                    )
+                })?
+        {
             anyhow::bail!("open change head `{branch_name}` is unavailable locally and on origin; refusing to fork from the default branch");
         }
         align_reused_pr_branch(&project_root, &branch_name)?;

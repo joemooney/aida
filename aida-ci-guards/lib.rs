@@ -39,3 +39,9 @@ mod script_merge_tests;
 // trace:BUG-3085 | ai:codex
 #[path = "../aida-ci-guards/bug_3085_rollback_results.rs"]
 mod bug_3085_rollback_results;
+
+// trace:TASK-4438 | ai:codex
+#[path = "../aida-testkit/src/source_scan.rs"]
+mod source_scan;
+#[path = "../aida-ci-guards/source_scan_tests.rs"]
+mod source_scan_tests;
