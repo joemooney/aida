@@ -46,7 +46,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T14:52:25.373860993Z
+modified_at: 2026-12-31T15:13:12.405494387Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -1071,6 +1071,13 @@ comments:
   content: 'ADVISOR 2026-12-31: brief of part A signed, sha 445b9aaa00e3 (codex, any lane host). PR 6799 is closed, its branch stays.'
   created_at: 2026-12-31T14:52:25.373860993Z
   modified_at: 2026-12-31T14:52:25.373860993Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cca9-89cc-7b40-8483-d016d9aa2b7a
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of part D signed, sha b7c661204322 (codex, when A and C are on main). B (fb07f39d3e69) and C (3494ced96057) come back for one sentence each: B: the rule about advisory claims holds for the question of dispatch only, the answers of slice 1 for a person who goes on with an own claim do not change. C: the one question for the whole drain gives for every change the same answer as slice 1''s question for that change.'
+  created_at: 2026-12-31T15:13:12.405494387Z
+  modified_at: 2026-12-31T15:13:12.405494387Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
