@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-31T18:58:38.961936918Z
+modified_at: 2026-12-31T19:02:51.463948931Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -979,6 +979,13 @@ comments:
   content: 'RESULT NOTE after slice 5 (AC5), advisor 2026-12-31. Six requests (6750, 6757, 6763, 6777, 6792, 6827) in 42 hours from the first opened to the last landed, eleven reviews, four with changes requested. Shared: CLI and MCP use one send; seven differences ended (a to f and h). Rust program lines of slices 3 to 5: +856, -550. mailbox_cmd.rs 2282 to 2161 lines before its test modules, mailbox_engine.rs 416 new. Planned against real changed lines, without fixtures: slice 4 400/906, slice 5 300/825. Not measured: working hours, build time (one crate, none expected). Open question to the operator: stop here and only compare the inbox of CLI and MCP, or go on with 6 to 10. Slice 6 does not start before the answer.'
   created_at: 2026-12-31T18:58:38.961936918Z
   modified_at: 2026-12-31T18:58:38.961936918Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd7b-ca90-7331-a732-f56477a4254e
+  author: joe
+  content: 'DECISION (operator, 2026-12-31 12:01): the trial stops after slice 5. AC1, AC2, AC4 and AC5 are met for what was built. AC3 is met for sending, retracting, deleting, reading one mail and threads; for list, storage, wake, inbox and purge it is given up by this decision. The list of engine files and its check stay. Slices 6 to 10 are not built; no other area gets a plan from this trial. What follows is one comparison of the inbox of CLI and MCP, as its own task.'
+  created_at: 2026-12-31T19:02:51.463948931Z
+  modified_at: 2026-12-31T19:02:51.463948931Z
   session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
   harness_version: 2.1.358 (Claude Code)
 history:
