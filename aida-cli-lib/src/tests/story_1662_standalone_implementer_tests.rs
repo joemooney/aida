@@ -1223,11 +1223,12 @@ fn task_2879_native_stop_hands_pending_work_to_host() {
 }
 
 // trace:BUG-2493 | ai:codex
+// trace:BUG-3122 | ai:codex
 #[cfg(unix)]
 #[test]
 fn bug_2493_native_prompts_name_safe_body_file_surface() {
     assert!(NATIVE_STOP_CONTRACT
-        .contains("Omit `--commit-body-file <file>` when no body trailers are needed."));
+        .contains("Write what changed, how it was tested and what is left open into a UTF-8 file outside the checkout and pass it with `--commit-body-file <file>`."));
     assert!(NATIVE_STOP_CONTRACT.contains(
         "aida ship -m \"[AI:codex] type(scope): subject (SPEC-ID)\" --commit-body-file <file>"
     ));
@@ -1238,7 +1239,7 @@ fn bug_2493_native_prompts_name_safe_body_file_surface() {
     // trace:TASK-3735 | ai:codex
     assert!(
         include_str!("../../../aida-core/templates/commands/aida-pickup.md")
-            .contains("Omit `--commit-body-file <UTF-8-file>` when no body trailers are needed.")
+            .contains("Write what changed, how it was tested and what is left open into a UTF-8 file outside the checkout and pass it with `--commit-body-file <file>`.")
     );
     for text in [
         NATIVE_STOP_CONTRACT,

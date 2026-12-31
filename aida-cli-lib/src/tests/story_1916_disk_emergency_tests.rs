@@ -767,13 +767,15 @@ fn story_1916_probe_paths_adds_the_cache_fs_only_when_distinct() {
 fn story_1916_status_block_shows_floor_ceiling_last_run_and_reclaim() {
     let at = "2026-10-23T17:00:00Z".parse::<DateTime<Utc>>().unwrap();
     let s = DiskStatus {
-        filesystems: vec![FsStatus {
-            role: "build-cache",
-            path: "/mnt/build/aida-target".into(),
-            free_bytes: 60 * GIB,
-            total_bytes: 469 * GIB,
-            used_pct: 87,
-        }],
+        filesystems: vec![FsStatus::new(
+            "build-cache",
+            Path::new("/mnt/build/aida-target"),
+            FsStats {
+                dev: 1,
+                avail: 60 * GIB,
+                total: 469 * GIB,
+            },
+        )],
         floor_gib: 60,
         emergency: cfg(),
         last_guard_run: Some(at),

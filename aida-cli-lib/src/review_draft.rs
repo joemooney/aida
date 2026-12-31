@@ -242,10 +242,11 @@ impl LaunchDraft {
         submit_draft(self.launch_dir())
     }
 
+    // trace:BUG-3154 | ai:codex
     pub(crate) fn validate_current_head(&self, current: Option<&str>) -> Result<()> {
         ensure!(
             current == Some(self.head.as_str()),
-            "review head advanced or is missing; a fresh review is required"
+            "review head advanced; a fresh review is required"
         );
         Ok(())
     }
@@ -2438,5 +2439,142 @@ mod standalone_review_verdict_parent_tests {
         assert_eq!(v.kind, rv::VerdictKind::Waiting);
         assert!(v.findings.is_empty());
         assert!(crate::gate::merge_hold_core::read_hold(&f.root, 59).is_some());
+    }
+    /// BUG-3123 (g): a retried handoff replays the launch's completed record
+    /// and its copied attestation; the ship check judges the copy before
+    /// anything is written: its seat, its proof, its commit and its author.
+    /// The reviewer child's own copy replays as before, also when a merge has
+    /// closed the record meanwhile.
+    // trace:BUG-3123 | ai:claude
+    #[test]
+    fn bug_3123_a_replayed_approval_asks_the_copied_seat() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let f = Fixture::new();
+        let launch = LaunchDraft::prepare_local(&f.root, 59, f.head.clone()).unwrap();
+        let draft = approved_with_deferred(&f, &launch);
+        let reviewer = f.reviewer().unwrap().with_draft(&launch, &draft).unwrap();
+        f.record(&draft.verdict, &draft.findings, Some(&reviewer))
+            .unwrap();
+        let path = rv::verdict_path(&f.root, "PR-59");
+        let completed = rv::read_current_verdict_object(&path).unwrap();
+        let put = |obj: &rv::JsonObj| {
+            rv::write_verdict_object(&path, obj).unwrap();
+            rv::write_verdict_atomic(&path, &serde_json::to_string(obj).unwrap()).unwrap();
+        };
+        let claim = crate::gate::review_marker::Marker::for_this_process(59, None, None, "r");
+        crate::gate::review_marker::write(&f.root, &claim).unwrap();
+        let zeros = "0".repeat(40);
+        let session = ["session:bug3123-person".to_string()];
+        let other = ra::write_human_receipt(&zeros, "STORY-77", &session, false, true).unwrap();
+        let earlier = crate::test_git::git_command()
+            .arg("-C")
+            .arg(&f.root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.org"])
+            .args(["commit-tree", "HEAD^{tree}", "-m", "an earlier head"])
+            .output()
+            .unwrap();
+        let earlier = String::from_utf8(earlier.stdout)
+            .unwrap()
+            .trim()
+            .to_string();
+        assert_eq!(earlier.len(), 40);
+        let lease = format!(
+            "id = \"bug3123author\"\nscope = \"STORY-77\"\nslug = \"story-77\"\nowner = \"t\"\n\
+             worktree_path = \"/none\"\nbranch = \"story-77\"\nhostname = \"h\"\nstarted_at = \"{}\"\n",
+            chrono::Utc::now().to_rfc3339()
+        );
+        let lease: crate::SessionLease = toml::from_str(&lease).unwrap();
+        ra::as_launcher(|| ra::record_authoring_lease(&f.root, &lease));
+        let at = |sha: &str| serde_json::json!({"reviewed_sha": sha});
+        let person = |receipt: &str| serde_json::json!({"seat": "product", "human_at_tty": true, "receipt_id": receipt});
+        let mut for_other = person(&other);
+        for_other["sha"] = zeros.clone().into();
+        let unproved = "did not re-validate";
+        let copies = [
+            (
+                serde_json::json!({"seat": "product"}),
+                at(&f.head),
+                "a `product` seat cannot",
+            ),
+            (
+                person(&uuid::Uuid::new_v4().to_string()),
+                at(&f.head),
+                unproved,
+            ),
+            (person(&other), at(&f.head), unproved),
+            (
+                serde_json::json!({"seat": "review-publication", "grant_id": null,
+                    "receipt_id": "publication:bug3123-unsigned"}),
+                at(&f.head),
+                unproved,
+            ),
+            // The receipt is genuine, but for another commit than the review.
+            (for_other, at(&f.head), "at the terminal for this commit"),
+            // Genuine in itself, but for another commit than the draft.
+            (
+                serde_json::json!({"sha": earlier}),
+                at(&earlier),
+                "it reviewed another commit",
+            ),
+            (
+                serde_json::json!({"identity": ["session:bug3123author"]}),
+                at(&f.head),
+                "a session that wrote the change",
+            ),
+        ];
+        for (edit, review, refusal) in copies {
+            let mut forged = completed.clone();
+            let att = forged[rv::ATTESTATION_KEY].as_object_mut().unwrap();
+            for (key, value) in edit.as_object().unwrap() {
+                att.insert(key.clone(), value.clone());
+            }
+            att.retain(|_, v| !v.is_null());
+            forged.extend(review.as_object().unwrap().clone());
+            put(&forged);
+            let replayed = reviewer.check_replay(&f.root, "PR-59").unwrap();
+            assert_eq!(replayed.as_ref(), Some(&forged), "{edit}");
+            let before = kept(&f.root);
+            let err = f
+                .record(&draft.verdict, &draft.findings, Some(&reviewer))
+                .unwrap_err();
+            let err = format!("{err:#}");
+            assert!(err.contains(refusal), "{edit}: {err}");
+            assert!(err.ends_with(rv::APPROVAL_ROUTES), "{edit}: {err}");
+            assert_eq!(kept(&f.root), before, "{edit}");
+        }
+        put(&completed);
+        f.record(&draft.verdict, &draft.findings, Some(&reviewer))
+            .unwrap();
+        let recorded = rv::read_recorded_verdict(&f.root, "PR-59").unwrap();
+        assert_eq!(recorded.kind, rv::VerdictKind::Approved);
+        let seat = recorded.attestation.and_then(|a| a.seat);
+        assert_eq!(seat.as_deref(), Some("reviewer"));
+        assert!(crate::gate::review_marker::read(&f.root, 59).is_none());
+        crate::gate::review_marker::write(&f.root, &claim).unwrap();
+        let mut closed = completed.clone();
+        closed.insert("closed_by_merge".into(), "0123abc".into());
+        put(&closed);
+        f.record(&draft.verdict, &draft.findings, Some(&reviewer))
+            .unwrap();
+    }
+
+    /// The verdict file, the ledger and the claim, byte for byte.
+    fn kept(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+        let mut todo = vec![
+            rv::verdict_path(root, "PR-59"),
+            crate::gate::ledger::ledger_dir(root),
+            crate::gate::review_marker::marker_path(root, 59),
+        ];
+        let mut out = Vec::new();
+        while let Some(p) = todo.pop() {
+            match std::fs::read_dir(&p) {
+                Ok(dir) => todo.extend(dir.map(|e| e.unwrap().path())),
+                Err(_) => out.push((p.clone(), std::fs::read(&p).unwrap())),
+            }
+        }
+        out.sort();
+        out
     }
 }
