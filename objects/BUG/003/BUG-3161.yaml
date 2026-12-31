@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T07:05:43.910408123Z
-modified_at: 2026-12-31T14:03:50.289505291Z
+modified_at: 2026-12-31T16:23:32.490237722Z
 req_type: Bug
 comments:
 - id: 01a2cb30-644e-7ed2-a9cf-5d4c9cb5ac52
@@ -61,6 +61,23 @@ comments:
   modified_at: 2026-12-31T13:52:54.484741828Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cce9-efde-72b1-b83d-cfd2714c17ab
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b232ba2551cecc50d275cf16090f35293ab59d50 plus the native lane's pending five-file diff. origin/main...HEAD was empty and there were no untracked additions.
+    AC1: [evidence: behavioral-test] human.rs:792 returns before sections at 813, 817 and 836. bug_3161_short_and_full (2263) exercises both registered commands from argv, exact ordered bytes and zero counters. Each injected late return and omitted routed group turned this test red.
+    AC2: [evidence: behavioral-test] bug_3161_store_errors (2311) covers missing store, denied reads and a malformed canonical object. Swallowing the project load error turned it red. An unreadable cache can fail earlier, so the test also uses a readable second backend to reach project lookup.
+    AC3: [evidence: behavioral-test] The same four-spec test maps parsed -p other to a distinct empty backend and confirms the same short IDs. The original CLI also printed those IDs with a registered second project. Secondary load retained under the brief's three-line limit.
+    AC4: [evidence: documentation-inspection] human_cmd.rs:67, requirements_cli.rs:4523 and docs/cli/03-work-autonomy.md:467 agree on omitted work and empty output. Regenerated help and catalog matched the unchanged snapshot test.
+    AC5: [evidence: behavioral-test] Both full views name all four specs and enter each section once. Full rendering is unchanged.
+    Probes checked both routes, ID order and newlines, deduplication and empty groups, absent and unreadable stores, and damaged YAML. No change to authority, contract terms or existing tests. Corrected fixture paths to canonical paths and distinguished early cache failure from project lookup. Existing noninteractive cache metadata can still appear outside the handler. Large-project timing belongs to product.
+
+    All 394 targeted CLI tests including the golden comparison, 63 CI guard tests, the isolated fault driver, the source guards and make check-ci-fast passed.
+  created_at: 2026-12-31T16:23:32.490237722Z
+  modified_at: 2026-12-31T16:23:32.490237722Z
+  session_id: 01a2cc691db3
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2cb30-5efe-7621-9a59-abf2ec906da3
   author: joe

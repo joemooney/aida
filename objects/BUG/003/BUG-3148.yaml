@@ -18,7 +18,7 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T19:42:01.425858611Z
-modified_at: 2026-12-31T14:29:48.834132764Z
+modified_at: 2026-12-31T16:31:48.943626461Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:4087b618
@@ -197,6 +197,26 @@ comments:
   modified_at: 2026-12-31T13:57:03.874542356Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2ccf1-8217-7ed2-b84f-c6fe562a88b1
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: b232ba2551cecc50d275cf16090f35293ab59d50 plus pending native edits. The origin/main...HEAD diff is empty.
+
+    AC1: [evidence: behavioral-test] disk_emergency.rs:1390,1454, story_1916_probe_paths_adds_the_cache_fs_only_when_distinct and bug_3148_growth_shared_build check one project probe and row with a build-cache alias. bug_3148_all_folders, bug_3148_groups_devices and bug_3148_command_temp_disk cover other aliases and transcript links.
+    AC2: [evidence: behavioral-test] doctor/disk.rs:59 and bug_3148_floors, bug_3148_off, bug_3148_growth_shared_build cover the default, override, opt-out and shared-disk finding.
+    AC3: [evidence: behavioral-test] doctor/disk.rs:210 adds other disks after emergency and floor reclaim. bug_3148_report_and_reclaim and bug_3148_stuck_mail cover routing and side effects.
+    AC4: [evidence: behavioral-test] disk_emergency.rs:209,1005 still use f_bavail. story_1916_fs_stats_reads_a_real_tempdir and task_4331_growth_probe_reads_one_opened_filesystem exercise the probes. Reserved blocks were not separately provisioned.
+    AC5: [evidence: behavioral-test] disk_emergency.rs:1119 and doctor/disk.rs:286,308. The nine bug_3148_growth_ tests cover scheduled reports, order, per-disk threshold, credits, missing and changed disks, upgrade and legacy compatibility, shared build and history size.
+    AC6: [evidence: behavioral-test] doctor/disk.rs:344 samples existing folder rows through growth_fs_stats with no new walk. task_4331_growth_probe_reads_one_opened_filesystem and story_1916_manual_light_check_makes_no_gh_call_and_no_cache_walk exercise the probe and manual path.
+
+    Inspected git diff HEAD (SHA-256 dbf4cffc6c1a5d19a36ef4034fc7946c580ecfd0b982b48ab7dece2bc7eb4b79) and untracked additions. Checked fixed folder names and paths, JSON defaults and size, empty and shared devices, multiple rates, duplicate entries, changing capacity, overlap and threshold equality. No contract or authority changes. No new walk or cache action. The initial legacy fixture used mode 0644 and was corrected to match the private writer. All five isolated faults failed the designated tests and the clean control passed. No switch files remain. PR-head CI follows host publication.
+
+    Final checks passed, including the CLI build, 757 library tests, the CLI integration test, 63 structural guards and 53 fast CI gates. The initial portability finding was a synthetic temporary folder path, corrected before the clean run. Python fixtures ran in an executable worktree temporary directory after a noexec mount blocked them.
+  created_at: 2026-12-31T16:31:48.943626461Z
+  modified_at: 2026-12-31T16:31:48.943626461Z
+  session_id: 01a2cc80dec9
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c882-3232-73e3-875c-3d8f95c24086
   author: joe
