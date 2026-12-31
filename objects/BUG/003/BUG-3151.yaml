@@ -8,24 +8,22 @@ description: |
   ## Problem
   A lane hands over its text with `aida ship -m ... --commit-body-file ...`. When the host publishes the work it uses this text only for a NEW pull request (`open_seat_pr`, aida-cli-lib/src/ship_from_seat.rs). For a pull request that is open already the code is pushed, the title is checked, and the text is dropped without a word. The reviewer then reads statements about code that is no longer there, and a person has to copy the text by hand.
 
-  ## Sketch
-  1. The text of a lane stands between two hidden marks, with a checksum of what the lane wrote. A new pull request gets them from the start.
-  2. A repair round with a text: the part between the marks is as the lane left it, so the new text REPLACES it. Everything outside the marks stays byte for byte.
-  3. The part was changed by a person or a seat, or there are no marks (an older pull request): nothing is replaced; the new text is added at the end under "Round N", with marks of its own, before the block of the fast gate.
-  4. No text was declared (only a subject, or only trailers): the text stays, and the result of the publication says "PR text not updated: the lane gave none".
-  5. The edit goes through `update_publication_body` (forge.rs), which checks branch and head first. An edit that fails is one warning with the reason; the publication itself counts as done.
+  ## Why the text of the request is not edited
+  Changing a part of it means reading the whole text and sending the whole text. Neither provider refuses the write when somebody changed the text in between, so a person's note can be lost. A comment can lose nothing.
 
-  ## Acceptance
-  - [ ] Each of the five points has a test through the publication step with a made-up forge, for GitHub and GitLab.
-  - [ ] A text outside the marks is never lost or moved, also when a person deleted one of the two marks.
-  - [ ] The same publication run twice adds nothing twice.
-  - [ ] The block of the fast gate and the note about the seat stay as they are today.
+  ## Acceptance (for GitHub and for GitLab, each point with a test through the publication step with a made-up forge)
+  - [ ] A repair round with a declared text never edits the text of the pull request. The text goes into ONE new comment headed "Repair round, commit <12 digits>", posted by the host after the push and before the request is offered for review.
+  - [ ] The same commit gets this comment once: a comment of the same account with the same heading is looked for first; found means nothing is posted.
+  - [ ] No declared text (only a subject, only trailers in any form git accepts, or only notes the host itself added): no comment, and the line "no repair text posted: the lane gave none".
+  - [ ] A failed post is one warning with the reason; the publication counts as done.
+  - [ ] The first text of a new pull request ends with the line "Later rounds: see the comments headed 'Repair round'."; nothing else in it changes. Requests that are open already stay without it.
+  - [ ] The preparation of a review hands the reviewer the newest such comment beside the text of the request, as a text by the lane and not as proof. A failed read is said, never silent.
 status: Approved
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T04:16:31.001668754Z
+modified_at: 2026-12-31T04:27:59.249924197Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
@@ -181,6 +179,47 @@ history:
   - field_name: status
     old_value: NeedsAttention
     new_value: Approved
+- id: 01a2ca5a-d191-79a1-a28c-c9448cf303a9
+  author: joe
+  timestamp: 2026-12-31T04:27:59.249309438Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-30): seen on pull requests 6782 and 6784. After a repair round their text still described the round before, while the lane had written a new one.
+
+      ## Problem
+      A lane hands over its text with `aida ship -m ... --commit-body-file ...`. When the host publishes the work it uses this text only for a NEW pull request (`open_seat_pr`, aida-cli-lib/src/ship_from_seat.rs). For a pull request that is open already the code is pushed, the title is checked, and the text is dropped without a word. The reviewer then reads statements about code that is no longer there, and a person has to copy the text by hand.
+
+      ## Sketch
+      1. The text of a lane stands between two hidden marks, with a checksum of what the lane wrote. A new pull request gets them from the start.
+      2. A repair round with a text: the part between the marks is as the lane left it, so the new text REPLACES it. Everything outside the marks stays byte for byte.
+      3. The part was changed by a person or a seat, or there are no marks (an older pull request): nothing is replaced; the new text is added at the end under "Round N", with marks of its own, before the block of the fast gate.
+      4. No text was declared (only a subject, or only trailers): the text stays, and the result of the publication says "PR text not updated: the lane gave none".
+      5. The edit goes through `update_publication_body` (forge.rs), which checks branch and head first. An edit that fails is one warning with the reason; the publication itself counts as done.
+
+      ## Acceptance
+      - [ ] Each of the five points has a test through the publication step with a made-up forge, for GitHub and GitLab.
+      - [ ] A text outside the marks is never lost or moved, also when a person deleted one of the two marks.
+      - [ ] The same publication run twice adds nothing twice.
+      - [ ] The block of the fast gate and the note about the seat stay as they are today.
+    new_value: |
+      ORIGIN (agent, 2026-12-30): seen on pull requests 6782 and 6784. After a repair round their text still described the round before, while the lane had written a new one.
+
+      ## Problem
+      A lane hands over its text with `aida ship -m ... --commit-body-file ...`. When the host publishes the work it uses this text only for a NEW pull request (`open_seat_pr`, aida-cli-lib/src/ship_from_seat.rs). For a pull request that is open already the code is pushed, the title is checked, and the text is dropped without a word. The reviewer then reads statements about code that is no longer there, and a person has to copy the text by hand.
+
+      ## Why the text of the request is not edited
+      Changing a part of it means reading the whole text and sending the whole text. Neither provider refuses the write when somebody changed the text in between, so a person's note can be lost. A comment can lose nothing.
+
+      ## Acceptance (for GitHub and for GitLab, each point with a test through the publication step with a made-up forge)
+      - [ ] A repair round with a declared text never edits the text of the pull request. The text goes into ONE new comment headed "Repair round, commit <12 digits>", posted by the host after the push and before the request is offered for review.
+      - [ ] The same commit gets this comment once: a comment of the same account with the same heading is looked for first; found means nothing is posted.
+      - [ ] No declared text (only a subject, only trailers in any form git accepts, or only notes the host itself added): no comment, and the line "no repair text posted: the lane gave none".
+      - [ ] A failed post is one warning with the reason; the publication counts as done.
+      - [ ] The first text of a new pull request ends with the line "Later rounds: see the comments headed 'Repair round'."; nothing else in it changes. Requests that are open already stay without it.
+      - [ ] The preparation of a review hands the reviewer the newest such comment beside the text of the request, as a text by the lane and not as proof. A failed read is said, never silent.
 filed_at:
   code_sha: 2d53cceecc85bfbb273882c416d8426ca7b2c9cd
   branch: main
