@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T12:24:04.206590112Z
+modified_at: 2026-12-31T13:40:04.333605176Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -334,6 +334,18 @@ comments:
     Then compare with r3 (c2f28b54): over all these files both give the same result; say so in the PR text.
   created_at: 2026-12-31T12:24:04.206590112Z
   modified_at: 2026-12-31T12:24:04.206590112Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc54-457b-70c2-8cdf-1231f581644a
+  author: joe
+  content: |-
+    ADVISOR 2026-12-31: the operator allowed one more review for PR 6814, only for the small repair of round 5 (confirmed 06:38). Ruling of round 5 below. No sixth.
+    ADVISOR RULING 2026-12-31 on the fourth review of PR 6814 (2401606b, BUG-3141). Both findings are true. The PR is PARKED as a draft: four rounds are the limit, only a person allows a fifth review; the question is on the operator's page. Until then nothing is pushed.
+    THE REPAIR, prepared locally, simpler than what is there: the reader remembers only the lines that decide something, each once: a line that is, without the blanks at both ends, exactly one of the forms `shared_entries` knows for the three names, or `.aida/*`. All other lines pass by, however long or many. No limit in total and no error for it any more (that limit was the advisor's mistake). Blanks do not count towards a length and are not collected either: a line of many megabytes of blanks around a name costs no memory. The forms stand in ONE place that `shared_entries` and the reader both use, so that the two can not drift apart. The blanks are those that count today (`str::trim`); if one of them can not be handled in the stream, say which one.
+    TESTS, both commands each: a comment line of 3 MiB of 0xff; 131,073 lines `.aida/x` (now the block is added); each of the names with 256 blanks behind it and in front of it (stays in force); 3 MiB of blanks and then a name; each with and without a newline at the end; the last line without a newline is the padded name. The test that expects the refusal goes. MUST FAIL, each alone: the blanks counted; every line with `.aida` kept without "each once" (its kept size is asserted).
+    Then compare with r3 (c2f28b54): over all these files both give the same result; say so in the PR text.
+  created_at: 2026-12-31T13:40:04.333605176Z
+  modified_at: 2026-12-31T13:40:04.333605176Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
