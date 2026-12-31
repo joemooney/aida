@@ -1595,7 +1595,7 @@ fn story_2768_auto_complete_refuses_before_queue_registration_or_status_bump() {
         store.requirements.push(req);
         storage.save(&store).unwrap();
         let error = crate::ensure_queued_for_implementer(
-            &storage, &fx.main, "test", "BUG-2451", false, false,
+            &storage, &fx.main, "test", "BUG-2451", false, None, false,
         )
         .unwrap_err();
         assert!(
@@ -1736,6 +1736,7 @@ fn story_2768_reconciled_drain_resume_is_exempt_at_limit() {
         crate::test_env::HERMETIC_TEST_USER,
         "BUG-2451",
         true,
+        None,
         false,
     )
     .unwrap();
@@ -1810,6 +1811,7 @@ fn story_2768_auto_complete_over_wip_reaches_queue_and_registered_phase1() {
         crate::test_env::HERMETIC_TEST_USER,
         "BUG-2451",
         false,
+        None,
         true,
     )
     .unwrap();
@@ -1867,6 +1869,7 @@ fn bug_2600_phase1_admission_records_one_override_per_member() {
             crate::test_env::HERMETIC_TEST_USER,
             "BUG-2451",
             false,
+            None,
             !canonical_branch,
         )
         .unwrap();
@@ -2559,6 +2562,370 @@ mod story_4658 {
 
     const PAUSED: &str = r#"{"schema_version":1,"paused":true,"since":"yesterday","by":"Sam"}"#;
     const RUNNING: &str = r#"{"schema_version":1,"paused":false}"#;
+    // trace:STORY-4658 | ai:codex
+    use crate::auto_complete::{self as ac, BatchDriver, OrchestrationResult};
+
+    #[test]
+    fn story_4658_names() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        for (first, next) in [("bug-2451", "BUG-02451"), ("BUG-02451", "bug-2451")] {
+            let (answer, _) = answer("queue", Some(first), next, &[], Some(PAUSED));
+            assert_ne!(answer.err().as_deref(), Some("paused"));
+        }
+    }
+
+    #[test]
+    fn story_4658_plan() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        story_2768_snapshot(&p.fx.main, 0);
+        let before = p.snapshot();
+        let plan = || p.run("queue", "BUG-2451", &["--plan-only"]);
+        for pause in [PAUSED, "broken"] {
+            fs::write(&p.file, pause).unwrap();
+            refused(plan());
+            assert_eq!(p.snapshot(), before);
+        }
+        fs::remove_file(&p.file).unwrap();
+        plan().unwrap();
+        p.leased("bug-2451");
+    }
+
+    #[test]
+    fn story_4658_date() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        p.tree(&p.lane(), "bug-2451");
+        refused(p.run("session", "BUG-2451", &["--branch-style", "date"]));
+    }
+
+    impl Project {
+        fn admit(&self, spec: &str, resumed: bool) -> anyhow::Result<()> {
+            crate::ensure_queued_for_implementer(
+                &self.storage,
+                &self.fx.main,
+                HERMETIC_TEST_USER,
+                spec,
+                resumed,
+                None,
+                false,
+            )
+            .map(drop)
+        }
+
+        fn drain(&self, spec: &str, standalone: bool) -> OrchestrationResult {
+            crate::run_auto_complete(
+                &self.storage,
+                HERMETIC_TEST_USER,
+                spec,
+                ac::AutoCompleteVariant::ThroughCi,
+                false,
+                None,
+                None,
+                ac::EscalateMode::Blocks,
+                standalone,
+                false,
+                false,
+                false,
+                false,
+                false,
+                None,
+            )
+        }
+
+        fn queue(&self, count: usize) {
+            story_2768_snapshot(&self.fx.main, 0);
+            let mut store = self.storage.load().unwrap();
+            for i in 1..count {
+                let mut req = aida_core::Requirement::new(format!("change {i}"), String::new());
+                req.spec_id = Some(format!("BUG-{}", 2451 + i));
+                req.status = aida_core::RequirementStatus::Approved;
+                store.requirements.push(req);
+            }
+            for req in &mut store.requirements {
+                req.execution_mode = Some(aida_core::ExecutionMode::Drain);
+                req.tags.insert("batch:round".into());
+            }
+            self.storage.save(&store).unwrap();
+            let mut entry = self
+                .storage
+                .queue_list(HERMETIC_TEST_USER, false)
+                .unwrap()
+                .remove(0);
+            self.storage
+                .queue_remove(HERMETIC_TEST_USER, &entry.requirement_id)
+                .unwrap();
+            entry.for_role = Some("implementer".into());
+            for req in &store.requirements {
+                entry.requirement_id = req.id;
+                entry.position += 1;
+                self.storage.queue_add(entry.clone()).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn story_4658_four_doors() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        use crate::gate::dispatch_authority::story_4658_dispatch_row;
+        for pause in [Some(PAUSED), None, Some("broken")] {
+            for door in ["queue", "drain", "scheduled tick", "dispatch run"] {
+                if matches!(door, "scheduled tick" | "dispatch run") {
+                    story_4658_dispatch_row(pause, door == "scheduled tick");
+                    continue;
+                }
+                let p = Project::new(pause);
+                story_2768_snapshot(&p.fx.main, 0);
+                let before = p.snapshot();
+                let result = if door == "queue" {
+                    p.work()
+                } else {
+                    p.admit("BUG-2451", false)
+                };
+                if let Some(data) = pause {
+                    let text = refused(result);
+                    assert!(text.contains(if data == PAUSED {
+                        "since yesterday by Sam"
+                    } else {
+                        "paused.json"
+                    }));
+                    assert_eq!(before, p.snapshot());
+                } else {
+                    result.unwrap();
+                }
+            }
+        }
+    }
+
+    struct Round<'a> {
+        p: &'a Project,
+        batch: bool,
+        seen: Vec<String>,
+        ran: Vec<String>,
+        lift: bool,
+        child: bool,
+        open: Option<String>,
+    }
+    impl BatchDriver for Round<'_> {
+        fn next_head(&mut self) -> Option<String> {
+            self.next_head_excluding(&[])
+        }
+        fn next_head_excluding(&mut self, excluded: &[String]) -> Option<String> {
+            let mut omit = excluded.to_vec();
+            omit.extend(self.ran.clone());
+            if self.batch {
+                crate::resolve_batch_members(&self.p.storage, HERMETIC_TEST_USER, "round", None)
+                    .unwrap()
+                    .into_iter()
+                    .map(|m| m.1)
+                    .find(|id| !omit.contains(id))
+            } else {
+                crate::drain_next_n::resolve_next_n_head_excluding(
+                    &self.p.storage,
+                    HERMETIC_TEST_USER,
+                    None,
+                    &omit,
+                )
+                .0
+                .map(|p| p.spec)
+            }
+        }
+        fn stop_requested(&mut self) -> bool {
+            false
+        }
+        fn run_spec(&mut self, spec: &str) -> OrchestrationResult {
+            assert!(
+                self.seen.len() < 3 && !self.seen.iter().any(|s| s == spec),
+                "repeated {spec}"
+            );
+            self.seen.push(spec.into());
+            if self.child && self.seen.len() == 1 {
+                let result = self.p.drain(spec, true);
+                assert!(result.pause_reason().is_some(), "{result:?}");
+                fs::remove_file(&self.p.file).unwrap();
+                return result;
+            }
+            if self.open.as_deref() == Some(spec)
+                || ((self.child || self.lift) && self.seen.len() > 1)
+            {
+                self.p.admit(spec, false).unwrap();
+                self.ran.push(spec.into());
+                return OrchestrationResult::ok();
+            }
+            let result = self.p.drain(spec, false);
+            if self.lift {
+                fs::remove_file(&self.p.file).unwrap();
+            }
+            result
+        }
+    }
+
+    impl Project {
+        fn round(&self, batch: bool) -> Round<'_> {
+            Round {
+                p: self,
+                batch,
+                seen: vec![],
+                ran: vec![],
+                lift: false,
+                child: false,
+                open: None,
+            }
+        }
+    }
+
+    fn drive(round: &mut Round<'_>) -> ac::BatchDrainResult {
+        let mut stop = None;
+        let caps = crate::drain_caps::DrainCaps {
+            max_iterations: Some(1),
+            ..Default::default()
+        };
+        let result = ac::drain_batch_with_caps(
+            round,
+            None,
+            Some(0),
+            &caps,
+            std::time::Instant::now(),
+            &mut stop,
+        );
+        assert_eq!(result.exit_code, 0, "{result:?}");
+        assert!(result.shelved.is_empty() && result.skipped.is_empty());
+        assert!(result.stopped_at.is_none());
+        assert!(crate::drain_state::DrainState::read(&round.p.fx.main).is_none());
+        result
+    }
+
+    #[test]
+    fn story_4658_three() {
+        if let Some(output) = crate::test_env::run_path_isolated_test_output() {
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert_eq!(
+                stderr.matches("wait for the end of the pause").count(),
+                1,
+                "{stderr}"
+            );
+            assert!(
+                stderr.trim_end().ends_with(
+                    "3 new changes wait for the end of the pause (since yesterday, by Sam)"
+                ),
+                "{stderr}"
+            );
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        p.queue(3);
+        let before = p.snapshot();
+        let mut round = p.round(false);
+        let result = drive(&mut round);
+        assert_eq!(round.seen, ["BUG-2451", "BUG-2452", "BUG-2453"]);
+        assert_eq!(result.paused.ids, round.seen);
+        assert!(round.ran.is_empty());
+        assert_eq!(
+            result.paused.line(),
+            "3 new changes wait for the end of the pause (since yesterday, by Sam)"
+        );
+        let mut obj = serde_json::Map::new();
+        result.paused.add_json(&mut obj);
+        assert_eq!(obj["paused_count"], 3);
+        assert_eq!(obj["paused_ids"], serde_json::json!(round.seen));
+        assert_eq!(p.snapshot(), before);
+        let id = p.storage.queue_list(HERMETIC_TEST_USER, false).unwrap()[0].requirement_id;
+        p.storage.queue_remove(HERMETIC_TEST_USER, &id).unwrap();
+        let fake = p.fx.root.join("queue-add");
+        crate::test_exec::write_executable(&fake, "#!/bin/sh\nexit 1\n");
+        let _exe = crate::kernel::test_aida_exe::set(fake);
+        refused(p.admit("BUG-2451", false));
+        result.paused.report(false);
+    }
+
+    #[test]
+    fn story_4658_resumed() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        refused(p.admit("BUG-2451", true));
+        refused(
+            crate::prepare_registered_auto_complete_phase1(
+                &p.storage, &p.fx.main, "BUG-2451", "unused", false, true, true, false, None,
+            )
+            .map(drop),
+        );
+    }
+
+    #[test]
+    fn story_4658_mixed() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        p.queue(2);
+        let before = p.snapshot();
+        for batch in [false, true] {
+            for (open, new) in [("BUG-2451", "BUG-2452"), ("BUG-2452", "BUG-2451")] {
+                p.forge(&format!("printf '42\\twork ({open})\\thttps://example.invalid/42\\topen-lane\\tmain\\n'"));
+                let mut round = p.round(batch);
+                round.open = Some(open.into());
+                let result = ac::drain_batch(&mut round, None, Some(0));
+                assert_eq!(result.exit_code, 0);
+                assert_eq!(round.ran, [open]);
+                assert_eq!(result.paused.ids, [new]);
+                assert_eq!(p.snapshot(), before);
+            }
+        }
+    }
+
+    #[test]
+    fn story_4658_lift() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(Some(PAUSED));
+        p.queue(2);
+        let mut round = p.round(false);
+        round.lift = true;
+        let result = drive(&mut round);
+        assert_eq!(result.paused.ids, ["BUG-2451"]);
+        assert_eq!(round.ran, ["BUG-2452"]);
+    }
+
+    #[test]
+    fn story_4658_child() {
+        if crate::test_env::run_path_isolated_test() {
+            return;
+        }
+        let p = Project::new(None);
+        p.queue(2);
+        let before = p.snapshot();
+        let fake = p.fx.root.join("child");
+        crate::test_exec::write_executable(
+            &fake,
+            format!(
+                "#!/bin/sh\necho '{}' > '{}'\nexit 45\n",
+                PAUSED,
+                p.file.display()
+            ),
+        );
+        let _exe = crate::kernel::test_aida_exe::set(fake);
+        let mut round = p.round(true);
+        round.child = true;
+        let result = drive(&mut round);
+        assert_eq!(result.paused.ids, ["BUG-2451"]);
+        assert_eq!(round.ran, ["BUG-2452"]);
+        assert_eq!(p.snapshot().0, before.0);
+        for req in p.storage.load().unwrap().requirements {
+            assert_eq!(req.status, aida_core::RequirementStatus::Approved);
+            assert!(req.failure_reason.is_none());
+        }
+    }
 
     #[test]
     fn story_4658_read() {

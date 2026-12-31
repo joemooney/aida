@@ -4732,3 +4732,131 @@ fn bug_2524_seat_identity_sees_operator_mandate_and_authorizes_dispatch() {
     let (valid, _) = mandate::load_valid(&f.mandate_dir, &mandate::operator_principal(), now);
     assert!(valid.is_empty());
 }
+
+// trace:STORY-4658 | ai:codex
+fn story_4658_request(vendor: DispatchVendor) -> (ExecFixture, String) {
+    let mut f = ExecFixture::new(&["implementer"]);
+    f.start_mandate(&[Scope::ShipHeld, Scope::Dispatch], false);
+    let gh = f.write_executable_script("empty-gh", "#!/bin/sh\nexit 0\n");
+    f.ambient.set_key("AIDA_TEST_GH_BINARY", &gh);
+    let sub = submit_request(
+        &f.root,
+        &f.mandate_dir,
+        &f.principal,
+        &DispatchRequestVerb::Impl {
+            name: "impl-1917".into(),
+            branch: "work-1917".into(),
+            spec: "STORY-1917".into(),
+            brief: f.write_brief("impl.md", "Implement the change.\n"),
+            vendor: Some(vendor),
+        },
+        Utc::now(),
+    )
+    .unwrap();
+    (f, sub.request.id)
+}
+
+pub(crate) fn story_4658_dispatch_row(pause: Option<&str>, scheduled: bool) {
+    let (f, id) = story_4658_request(DispatchVendor::Claude);
+    if let Some(data) = pause {
+        std::fs::write(f.root.join(".aida/paused.json"), data).unwrap();
+    }
+    let fake =
+        f.write_executable_script("fake-agent", "#!/bin/sh\necho 'claude logs deadbeef1234'\n");
+    let _bins = install_test_bins(None, Some(fake));
+    let now = Utc::now();
+    if scheduled {
+        let pass = run_dispatch_tick_sync(&f.root, &f.mandate_dir, now).unwrap();
+        assert_eq!(pass.spawned, usize::from(pause.is_none()));
+        assert_eq!(pass.waiting_for_pause, usize::from(pause.is_some()));
+    } else {
+        let res =
+            execute_one_request_with_token(&f.root, &f.mandate_dir, &id, true, None, now).unwrap();
+        if pause == Some("broken") {
+            assert!(res.summary().contains("paused.json"), "{res:?}");
+        }
+    }
+    let res = load_pair(&f.root, &id).unwrap().1;
+    assert_eq!(
+        res.status == DispatchStatus::Pending,
+        pause.is_some(),
+        "{res:?}"
+    );
+    assert_eq!(
+        worktrees_root(&f.root).join("impl-1917").exists(),
+        pause.is_none(),
+        "{res:?}"
+    );
+}
+
+#[test]
+fn story_4658_pending() {
+    for vendor in [DispatchVendor::Codex, DispatchVendor::Claude] {
+        let (f, id) = story_4658_request(vendor);
+        let file = f.root.join(".aida/paused.json");
+        std::fs::write(&file, r#"{"schema_version":1,"paused":true}"#).unwrap();
+        let before = std::fs::read(result_path(&f.root, &id)).unwrap();
+        let mail = count_advisor_mail(&f.root);
+        for serve in [false, true] {
+            let pass = claim_and_dispatch_pass(&f.root, serve, false, Utc::now()).unwrap();
+            assert_eq!(pass.waiting_for_pause, 1);
+            assert_eq!(pass.spawned, 0);
+            assert_eq!(std::fs::read(result_path(&f.root, &id)).unwrap(), before);
+        }
+        assert_eq!(count_advisor_mail(&f.root), mail);
+        std::fs::remove_file(&file).unwrap();
+        let pass = claim_and_dispatch_pass(&f.root, true, false, Utc::now()).unwrap();
+        assert_eq!(pass.claimed_ids, [id]);
+    }
+}
+
+#[test]
+fn story_4658_take() {
+    let f = ExecFixture::new(&["implementer"]);
+    f.start_mandate(&[Scope::ShipHeld, Scope::Dispatch], false);
+    let sub = submit_request(
+        &f.root,
+        &f.mandate_dir,
+        &f.principal,
+        &DispatchRequestVerb::Take {
+            pr: 100,
+            branch: "claude/fix-100".into(),
+            spec: "TASK-100".into(),
+            brief: f.write_brief("take.md", "Take the open change.\n"),
+            vendor: Some(DispatchVendor::Claude),
+        },
+        Utc::now(),
+    )
+    .unwrap();
+    let file = f.root.join(".aida/paused.json");
+    std::fs::write(&file, "broken").unwrap();
+    let paused = std::fs::File::open(&file).unwrap();
+    let epoch = std::time::SystemTime::UNIX_EPOCH;
+    paused
+        .set_times(std::fs::FileTimes::new().set_accessed(epoch))
+        .unwrap();
+    let pass = claim_and_dispatch_pass(&f.root, false, false, Utc::now()).unwrap();
+    assert_eq!(pass.claimed_ids, [sub.request.id]);
+    assert_eq!(pass.waiting_for_pause, 0);
+    assert_eq!(paused.metadata().unwrap().accessed().unwrap(), epoch);
+}
+
+#[test]
+fn story_4658_after_claim() {
+    let (f, id) = story_4658_request(DispatchVendor::Claude);
+    let now = Utc::now();
+    let pass = claim_and_dispatch_pass(&f.root, true, false, now).unwrap();
+    assert_eq!(pass.spawned, 1);
+    let res = load_pair(&f.root, &id).unwrap().1;
+    std::fs::write(
+        f.root.join(".aida/paused.json"),
+        r#"{"schema_version":1,"paused":true}"#,
+    )
+    .unwrap();
+    let res =
+        execute_one_request_with_token(&f.root, &f.mandate_dir, &id, true, res.claim_token(), now)
+            .unwrap();
+    assert_eq!(res.status, DispatchStatus::Pending);
+    assert!(res.claim_token().is_none());
+    assert!(!worktrees_root(&f.root).join("impl-1917").exists());
+}

@@ -1169,6 +1169,7 @@ pub(crate) fn handle_auto_complete_batch(
         && result.shipped.is_empty()
         && result.punted.is_empty()
         && result.escalated.is_empty()
+        && result.paused.ids.is_empty()
     {
         1
     } else {
@@ -1229,6 +1230,7 @@ pub(crate) fn handle_auto_complete_batch(
     if let Some(root) = &drain_root {
         let _ = drain_state::DrainState::clear(root);
     }
+    result.paused.report(json);
     std::process::exit(exit_code);
 }
 
@@ -1847,6 +1849,7 @@ pub(crate) fn handle_auto_complete_batches(
     let no_activity = result.shipped.is_empty()
         && result.punted.is_empty()
         && result.escalated.is_empty()
+        && result.paused.ids.is_empty()
         && matches!(result.outcome, auto_complete::BatchDrainOutcome::Drained);
     let exit_code = if let Some(stop) = &cap_stop {
         emit_drain_cap_stop(stop, json);
@@ -1898,6 +1901,7 @@ pub(crate) fn handle_auto_complete_batches(
     if let Some(root) = &drain_root {
         let _ = drain_state::DrainState::clear(root);
     }
+    result.paused.report(json);
     std::process::exit(exit_code);
 }
 
@@ -1915,6 +1919,7 @@ pub(crate) fn emit_batch_chain_summary(
     if json {
         let outcome = crate::drain_next_n::batch_outcome_label(&result.outcome);
         let mut obj = serde_json::Map::new();
+        result.paused.add_json(&mut obj);
         obj.insert(
             "event".to_string(),
             serde_json::Value::String("batch-chain-drain".into()),
@@ -2029,7 +2034,11 @@ pub(crate) fn emit_batch_chain_summary(
     let plural = if n == 1 { "" } else { "s" };
     eprintln!();
 
-    if result.shipped.is_empty() && result.punted.is_empty() && result.escalated.is_empty() {
+    if result.shipped.is_empty()
+        && result.punted.is_empty()
+        && result.escalated.is_empty()
+        && result.paused.ids.is_empty()
+    {
         eprintln!(
             "{} no queued items found in any requested batch: {}",
             crate::glyph(crate::glyphs::Glyph::Cross).red().bold(),
@@ -2232,6 +2241,7 @@ pub(crate) fn emit_batch_drain_summary(
     if json {
         let outcome = crate::drain_next_n::batch_outcome_label(&result.outcome);
         let mut obj = serde_json::Map::new();
+        result.paused.add_json(&mut obj);
         obj.insert(
             "event".to_string(),
             serde_json::Value::String("batch-drain".into()),
@@ -2331,6 +2341,7 @@ pub(crate) fn emit_batch_drain_summary(
             if result.shipped.is_empty()
                 && result.punted.is_empty()
                 && result.escalated.is_empty()
+                && result.paused.ids.is_empty()
                 && ineligible.is_empty() =>
         {
             eprintln!(
@@ -2342,7 +2353,8 @@ pub(crate) fn emit_batch_drain_summary(
         BatchDrainOutcome::Drained
             if result.shipped.is_empty()
                 && result.punted.is_empty()
-                && result.escalated.is_empty() =>
+                && result.escalated.is_empty()
+                && result.paused.ids.is_empty() =>
         {
             let rendered = ineligible
                 .iter()

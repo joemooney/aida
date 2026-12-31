@@ -970,6 +970,7 @@ pub(crate) struct DispatchPassSummary {
     pub spawned: usize,
     pub claimed_ids: Vec<String>,
     pub waiting_for_serve: usize,
+    pub waiting_for_pause: usize,
 }
 
 /// Safe stale `.git/config.lock` cleanup: unlinks `<main_worktree>/.git/config.lock`
@@ -1246,9 +1247,21 @@ pub(crate) fn claim_and_dispatch_pass(
     let self_pid = std::process::id();
     let self_start = crate::process_probe::process_start_identity(self_pid);
 
+    // trace:STORY-4658 | ai:codex
+    let mut pause = None;
     for (req, mut res) in pairs {
         if res.status() != DispatchStatus::Pending {
             continue;
+        }
+        if let DispatchVerb::Impl { branch, spec, .. } = req.action() {
+            let state = pause.get_or_insert_with(|| crate::project_pause::read(main_worktree));
+            if state
+                .check_impl((main_worktree, spec, Some(branch), None))
+                .is_err()
+            {
+                summary.waiting_for_pause += 1;
+                continue;
+            }
         }
         // trace:BUG-2390 | ai:claude — decide a Codex lane's serve-only
         // routing at claim time, before any Running claim is written.
@@ -1334,6 +1347,13 @@ pub(crate) fn claim_and_dispatch_pass(
         summary.claimed_ids.push(req.id().to_string());
     }
 
+    if summary.waiting_for_pause > 0 {
+        eprintln!(
+            "{} implementation requests wait for the end of the pause ({})",
+            summary.waiting_for_pause,
+            pause.unwrap().detail()
+        );
+    }
     Ok(summary)
 }
 
@@ -2881,6 +2901,17 @@ fn run_impl_verb(
     vendor: Option<DispatchVendor>,
     now: DateTime<Utc>,
 ) -> RunnerOutcome {
+    // trace:STORY-4658 | ai:codex
+    if let Err(e) = crate::project_pause::read(main_worktree).check_impl((
+        main_worktree,
+        spec,
+        Some(branch),
+        None,
+    )) {
+        return RunnerOutcome::Deferred {
+            reason: e.to_string(),
+        };
+    }
     let brief_body =
         match verify_frozen_brief(main_worktree, &req.id(), brief_relpath, brief_sha256) {
             Ok(b) => b,

@@ -6968,6 +6968,7 @@ fn drain_batch_pipelined_records_an_unshelvable_finish_after_a_latched_halt() {
 #[test]
 fn post_halt_recorder_covers_every_arm_and_forgets_requeued_dispositions() {
     let done = |outcome: BatchDrainOutcome| BatchDrainResult {
+        paused: Default::default(),
         shipped: Vec::new(),
         punted: Vec::new(),
         escalated: Vec::new(),

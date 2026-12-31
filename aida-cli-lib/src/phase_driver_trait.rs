@@ -653,6 +653,13 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
             // implementer launched, so there is no lease, log or branch to
             // recover and no replacement launch to spend.
             // trace:BUG-2684 | ai:claude
+            // trace:STORY-4658 | ai:codex
+            if status.code() == Some(45) {
+                return Err(auto_complete::PhaseFailure::of(
+                    auto_complete::FailureKind::ProjectPaused,
+                    crate::project_pause::for_pickup().detail(),
+                ));
+            }
             if status.code() == Some(crate::lane_disk_deferral::EXIT_CODE) {
                 return Err(auto_complete::PhaseFailure::of(
                     auto_complete::FailureKind::DiskDeferred,
@@ -3258,6 +3265,7 @@ impl auto_complete::PhaseDriver for RealPhaseDriver {
                 | FailureKind::MissingTool
                 | FailureKind::Internal
                 | FailureKind::DiskDeferred
+                | FailureKind::ProjectPaused
         ) {
             return PhaseReconcile::GenuineFailure;
         }

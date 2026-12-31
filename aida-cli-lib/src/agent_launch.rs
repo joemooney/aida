@@ -200,10 +200,22 @@ pub(crate) fn handle_session_command(cmd: &SessionCommand) -> Result<()> {
             };
             let start = || {
                 // trace:STORY-4658 | ai:codex
+                let dated = if branch.is_none() && branch_style == "date" {
+                    Some(crate::session_start::resolve_session_branch(
+                        &crate::find_main_worktree_root()?,
+                        &crate::slugify(owns),
+                        branch_style,
+                    )?)
+                } else {
+                    None
+                };
                 crate::project_pause::check_start(
                     owns,
                     role.as_deref(),
-                    (branch.as_deref(), path.as_deref().map(std::path::Path::new)),
+                    (
+                        branch.as_deref().or(dated.as_deref()),
+                        path.as_deref().map(std::path::Path::new),
+                    ),
                 )?;
                 session_start(
                     owns,

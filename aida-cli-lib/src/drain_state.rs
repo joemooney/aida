@@ -781,6 +781,11 @@ pub(crate) fn current_context(project_root: &Path) -> (Option<String>, String) {
 /// this token; a concurrent member's telemetry belongs to that member.
 // trace:TASK-336 trace:TASK-1603 | ai:codex
 pub(crate) fn clear_run(project_root: &Path, token: &str) {
+    end_run(project_root, token, None);
+}
+
+// trace:STORY-4658 | ai:codex
+pub(crate) fn end_run(project_root: &Path, token: &str, paused: Option<&str>) {
     // trace:TASK-1603 | ai:codex
     // Authority lives in independent records; snapshot writes cannot revive it.
     crate::orchestrator::remove_run(project_root, token);
@@ -790,7 +795,18 @@ pub(crate) fn clear_run(project_root: &Path, token: &str) {
     let Some(mut state) = DrainState::read(project_root) else {
         return;
     };
+    if let Some(spec) = paused {
+        if let Some(member) = state.members.iter_mut().find(|m| m.spec == spec) {
+            *member = DrainMember::queued(spec);
+        }
+        if state.current.as_deref() == Some(spec) {
+            state.current = None;
+        }
+    }
     if state.run_uuid != token {
+        if paused.is_some() {
+            let _ = state.write(project_root);
+        }
         return;
     }
     state.run_uuid.clear();

@@ -85,6 +85,7 @@ pub(crate) fn scope_has_in_flight_work(
 // trace:BUG-2600 | ai:codex
 #[derive(Debug)]
 pub(crate) struct Phase1Admission {
+    pub(crate) added: Option<(String, uuid::Uuid)>,
     project_root: std::path::PathBuf,
     spec: String,
 }
@@ -98,13 +99,17 @@ pub(crate) fn ensure_queued_for_implementer(
     user_id: &str,
     spec: &str,
     resumed: bool,
+    branch: Option<&str>,
     over_wip: bool,
 ) -> Result<Phase1Admission> {
     // trace:TASK-3799 | ai:codex — refuse before even an implicit queue row.
+    // trace:STORY-4658 | ai:codex
+    crate::project_pause::check_start(spec, Some("implementer"), (branch, None))?;
     if !resumed {
         crate::wip_limit::admit_phase1(project_root, storage, spec, over_wip)?;
     }
-    let admission = Phase1Admission {
+    let mut admission = Phase1Admission {
+        added: None,
         project_root: project_root.to_path_buf(),
         spec: spec.to_string(),
     };
@@ -126,6 +131,17 @@ pub(crate) fn ensure_queued_for_implementer(
         crate::glyph(crate::glyphs::Glyph::InfoAlt).cyan(),
         spec
     );
+    let owner = crate::queue_role_fallback::coordination_role_queue_user(
+        false,
+        Some("implementer"),
+        crate::queue_role_fallback::session_role_env().as_deref(),
+    )
+    .unwrap_or_else(|| crate::current_user_id(None));
+    let existed = owner != user_id
+        && storage
+            .queue_list(&owner, false)?
+            .iter()
+            .any(|e| e.requirement_id == req.id);
     let exe = aida_exe_path();
     let status = std::process::Command::new(exe)
         .args(auto_complete_queue_add_args(spec))
@@ -134,6 +150,7 @@ pub(crate) fn ensure_queued_for_implementer(
     if !status.success() {
         anyhow::bail!("`aida queue add {spec} --for implementer --no-scope` failed");
     }
+    admission.added = (!existed).then_some((owner, req.id));
     Ok(admission)
 }
 
@@ -169,8 +186,12 @@ pub(crate) fn prepare_registered_auto_complete_phase1(
             admission.project_root == project_root && admission.spec == spec,
             "phase-1 admission does not match the registered member"
         );
-    } else if !resumed {
-        crate::wip_limit::admit_phase1(project_root, storage, spec, over_wip)?;
+    } else {
+        // trace:STORY-4658 | ai:codex
+        crate::project_pause::check_start(spec, Some("implementer"), (None, None))?;
+        if !resumed {
+            crate::wip_limit::admit_phase1(project_root, storage, spec, over_wip)?;
+        }
     }
     drain_state::register_run(project_root, spec, run_token, zen, owns_drain_state)?;
     let result = prepare_auto_complete_phase1_status(storage, spec);

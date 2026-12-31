@@ -5550,7 +5550,6 @@ pub(crate) fn handle_queue_work(
         // trace:BUG-2451 BUG-2656 | ai:codex
         // trace:STORY-4658 | ai:codex
         let pause = if !list_sessions
-            && !plan_only
             && !dry_run
             && plan.review_target.is_none()
             && crate::kernel::canonical_role_name(&role).eq_ignore_ascii_case("implementer")

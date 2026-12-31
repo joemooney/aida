@@ -2124,3 +2124,5 @@ mod story_1917_dispatch_request_tests;
 #[cfg(test)]
 #[path = "tests/story_1917_dispatch_exec_tests.rs"]
 mod story_1917_dispatch_exec_tests;
+#[cfg(test)]
+pub(crate) use story_1917_dispatch_exec_tests::story_4658_dispatch_row;

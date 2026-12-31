@@ -1533,13 +1533,46 @@ pub(crate) fn run_auto_complete(
             return auto_complete::OrchestrationResult::failed(auto_complete::Phase::Implementer);
         }
     }
+    let owns_drain_state =
+        owns_drain_state && std::env::var_os("AIDA_PIPELINED_BATCH_CHILD").is_none();
     // Preflight: `aida queue work <spec>` can only pick up a spec that's
     // queued for the implementer. Queue it if it isn't — so a fresh
     // `aida add` flows straight into `--auto-complete`.
+    // trace:STORY-4658 | ai:codex
+    let pass_over = |result: auto_complete::OrchestrationResult| {
+        write_pipelined_child_result_sidecar(&result);
+        if owns_drain_state {
+            let mut paused = auto_complete::PausedChanges::default();
+            paused.record(spec, &result);
+            if json {
+                let mut obj = serde_json::Map::new();
+                paused.add_json(&mut obj);
+                println!("{}", serde_json::Value::Object(obj));
+            }
+            paused.report(json);
+        }
+        result
+    };
     let admission = match find_main_worktree_root().and_then(|root| {
-        ensure_queued_for_implementer(storage, &root, user_id, spec, resume.is_some(), over_wip)
+        ensure_queued_for_implementer(
+            storage,
+            &root,
+            user_id,
+            spec,
+            resume.is_some(),
+            resume.as_ref().and_then(|r| r.branch.as_deref()),
+            over_wip,
+        )
     }) {
         Ok(admission) => admission,
+        Err(e) if e.is::<crate::project_pause::ProjectPaused>() => {
+            use auto_complete::{FailureKind, PhaseFailure};
+            let pause = e.downcast::<crate::project_pause::ProjectPaused>().unwrap();
+            return pass_over(auto_complete::OrchestrationResult {
+                failure: Some(PhaseFailure::of(FailureKind::ProjectPaused, pause.1)),
+                ..auto_complete::OrchestrationResult::ok()
+            });
+        }
         Err(e) => {
             eprintln!(
                 "{} {}",
@@ -1679,8 +1712,7 @@ pub(crate) fn run_auto_complete(
     // Publish ownership before changing status or launching any phase child.
     // This is authority state, not optional telemetry: a missing/failed write
     // would make the first child apply standalone lease rules to our own bump.
-    let owns_drain_state =
-        owns_drain_state && std::env::var_os("AIDA_PIPELINED_BATCH_CHILD").is_none();
+    let added = admission.added.clone();
     // Retain the prior status for TASK-133's lease-less failure recovery.
     let phase1_bump = match prepare_registered_auto_complete_phase1(
         storage,
@@ -1771,6 +1803,34 @@ pub(crate) fn run_auto_complete(
         start_phase,
     );
     let completed_at = chrono::Utc::now();
+
+    // trace:STORY-4658 | ai:codex — exit 45 proves the child never started.
+    if result.pause_reason().is_some() {
+        let rollback = (|| -> Result<()> {
+            if let Some((_, prior)) = &phase1_bump {
+                let store = storage.load()?;
+                if let Some(req) = store.get_requirement_unambiguous(spec)? {
+                    storage.update_spec_atomically(req, |r| {
+                        if r.status == aida_core::RequirementStatus::InProgress {
+                            crate::leases::phase1_status_restore(r, prior);
+                        }
+                    })?;
+                }
+            }
+            if let Some((owner, id)) = added {
+                storage.queue_remove_for_role(&owner, &id, Some("implementer"))?;
+            }
+            Ok(())
+        })();
+        drain_state::end_run(&project_root, &run_token, Some(spec));
+        if owns_drain_state {
+            let _ = drain_state::DrainState::clear(&project_root);
+        }
+        if let Err(e) = rollback {
+            eprintln!("Could not restore {spec} after the pause: {e:#}");
+        }
+        return pass_over(result);
+    }
 
     // TASK-133: compensate the pre-spawn phase-1 status bump. If phase 1
     // failed *and* the implementer child never recorded a lease, no work

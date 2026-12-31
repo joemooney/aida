@@ -131,7 +131,7 @@ pub(crate) fn resolve_next_n_head(
 
 // trace:STORY-2640 | ai:codex
 #[allow(clippy::type_complexity)]
-fn resolve_next_n_head_excluding(
+pub(crate) fn resolve_next_n_head_excluding(
     storage: &Storage,
     user_id: &str,
     role_override: Option<&str>,
@@ -999,6 +999,7 @@ pub(crate) fn handle_auto_complete_next_n(
         && result.shipped.is_empty()
         && result.punted.is_empty()
         && result.escalated.is_empty()
+        && result.paused.ids.is_empty()
     {
         1
     } else {
@@ -1040,6 +1041,7 @@ pub(crate) fn handle_auto_complete_next_n(
     if let Some(root) = &drain_root {
         let _ = drain_state::DrainState::clear(root);
     }
+    result.paused.report(json);
     std::process::exit(exit_code);
 }
 
@@ -1084,6 +1086,7 @@ pub(crate) fn emit_next_n_drain_summary(
     if json {
         let outcome = batch_outcome_label(&result.outcome);
         let mut obj = serde_json::Map::new();
+        result.paused.add_json(&mut obj);
         obj.insert(
             "event".to_string(),
             serde_json::Value::String("next-n-drain".into()),
@@ -1186,6 +1189,7 @@ pub(crate) fn emit_next_n_drain_summary(
             if result.shipped.is_empty()
                 && result.punted.is_empty()
                 && result.escalated.is_empty()
+                && result.paused.ids.is_empty()
                 && !rework_needed.is_empty() =>
         {
             eprintln!(
@@ -1197,7 +1201,8 @@ pub(crate) fn emit_next_n_drain_summary(
         BatchDrainOutcome::Drained
             if result.shipped.is_empty()
                 && result.punted.is_empty()
-                && result.escalated.is_empty() =>
+                && result.escalated.is_empty()
+                && result.paused.ids.is_empty() =>
         {
             eprintln!(
                 "{} no drivable items in the queue — nothing to drive",

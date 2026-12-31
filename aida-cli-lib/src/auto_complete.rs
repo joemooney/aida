@@ -618,6 +618,7 @@ pub(crate) enum FailureKind {
     /// disk guard frees space.
     // trace:BUG-2684 | ai:claude
     DiskDeferred,
+    ProjectPaused, // trace:STORY-4658 | ai:codex
     /// The spawned work ran and reported failure — the phase-specific default.
     /// The hint points at the phase's normal "address it and retry" path.
     Failed,
@@ -721,6 +722,7 @@ impl FailureKind {
             Self::BehindBase => "behind-base",
             // trace:BUG-2684 | ai:claude
             Self::DiskDeferred => "disk-deferred",
+            Self::ProjectPaused => "project-paused",
         }
     }
 
@@ -758,6 +760,7 @@ impl FailureKind {
             "review-in-progress" => Self::ReviewInProgress,
             "behind-base" => Self::BehindBase,
             "disk-deferred" => Self::DiskDeferred,
+            "project-paused" => Self::ProjectPaused,
             _ => return None,
         })
     }
@@ -1536,7 +1539,65 @@ pub(crate) struct OrchestrationResult {
     pub(crate) no_change: bool,
 }
 
+// trace:STORY-4658 | ai:codex
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct PausedChanges {
+    pub(crate) ids: Vec<String>,
+    pub(crate) reason: String,
+}
+
+impl PausedChanges {
+    fn excluded(&self, skipped: &[(String, String)]) -> Vec<String> {
+        self.ids
+            .iter()
+            .chain(skipped.iter().map(|s| &s.0))
+            .cloned()
+            .collect()
+    }
+
+    pub(crate) fn record(&mut self, spec: &str, result: &OrchestrationResult) -> bool {
+        let Some(reason) = result.pause_reason() else {
+            return false;
+        };
+        self.ids.push(spec.into());
+        self.reason = reason.into();
+        true
+    }
+
+    pub(crate) fn line(&self) -> String {
+        let n = self.ids.len();
+        let noun = if n == 1 { "change" } else { "changes" };
+        let verb = if n == 1 { "waits" } else { "wait" };
+        format!(
+            "{n} new {noun} {verb} for the end of the pause ({})",
+            self.reason
+        )
+    }
+
+    pub(crate) fn report(&self, json: bool) {
+        if !json && !self.ids.is_empty() {
+            eprintln!("{}", self.line());
+        }
+    }
+
+    pub(crate) fn add_json(&self, obj: &mut serde_json::Map<String, serde_json::Value>) {
+        if !self.ids.is_empty() {
+            obj.insert("paused_count".into(), serde_json::json!(self.ids.len()));
+            obj.insert("paused_ids".into(), serde_json::json!(self.ids));
+            obj.insert("pause".into(), serde_json::json!(self.reason));
+        }
+    }
+}
+
 impl OrchestrationResult {
+    // trace:STORY-4658 | ai:codex
+    pub(crate) fn pause_reason(&self) -> Option<&str> {
+        self.failure
+            .as_ref()
+            .filter(|f| f.kind == FailureKind::ProjectPaused)
+            .map(|f| f.reason.as_str())
+    }
+
     /// STORY-265 slice 3: a `--with-plan` prelude failure terminal result.
     /// The plan phase failed before the drain's phase 1 ran, so the run exits
     /// non-zero keyed to the given `phase` (the implementer phase the drain
@@ -2193,6 +2254,7 @@ pub(crate) fn recovery_hint(phase: Phase, kind: FailureKind, ctx: &HintContext) 
             );
         }
         // trace:BUG-2684 | ai:claude
+        FailureKind::ProjectPaused => return "Wait for the project pause to end.".into(),
         FailureKind::DiskDeferred => {
             return format!(
                 "The host is below its free-space floor, so no implementer launched and \
@@ -4255,6 +4317,13 @@ pub(crate) fn orchestrate_with_resume(
                 return result;
             }
             match outcome {
+                // trace:STORY-4658 | ai:codex — no retry, recovery, shelving or failure report.
+                Err(f) if f.kind == FailureKind::ProjectPaused => {
+                    return OrchestrationResult {
+                        failure: Some(f),
+                        ..OrchestrationResult::ok()
+                    };
+                }
                 Err(f) => {
                     // BUG-1524: a launch refusal (preflight/lease refusal,
                     // agent-binary launch failure) means no implementer ran
@@ -5091,6 +5160,7 @@ pub(crate) enum BatchDrainOutcome {
 /// or `1` for a stall). trace:TASK-285 | ai:claude
 #[derive(Debug, Clone)]
 pub(crate) struct BatchDrainResult {
+    pub(crate) paused: PausedChanges,
     /// Spec-ids that completed their full `--auto-complete` lifecycle, in
     /// drain order.
     pub(crate) shipped: Vec<String>,
@@ -5154,6 +5224,7 @@ pub(crate) struct BatchChainStep {
 /// trace:TASK-310 | ai:codex
 #[derive(Debug, Clone)]
 pub(crate) struct BatchChainDrainResult {
+    pub(crate) paused: PausedChanges,
     // TASK-552: retained for future detailed rendering of each chained batch;
     // aggregate fields are what the current CLI consumes.
     #[allow(dead_code)]
@@ -5387,6 +5458,7 @@ fn apply_batch_result(
                 // spec's disposition, then halt instead of failing the next
                 // one the same way. trace:BUG-1930 | ai:claude
                 return Some(BatchDrainResult {
+                    paused: Default::default(),
                     shipped: shipped.clone(),
                     punted: punted.clone(),
                     escalated: escalated.clone(),
@@ -5402,6 +5474,7 @@ fn apply_batch_result(
             // trace:BUG-1608 | ai:claude
             if failure_budget_exhausted(*shelve_events, max_failures) {
                 return Some(BatchDrainResult {
+                    paused: Default::default(),
                     shipped: shipped.clone(),
                     punted: punted.clone(),
                     escalated: escalated.clone(),
@@ -5415,6 +5488,7 @@ fn apply_batch_result(
             return None;
         }
         return Some(BatchDrainResult {
+            paused: Default::default(),
             shipped: shipped.clone(),
             punted: punted.clone(),
             escalated: escalated.clone(),
@@ -5440,6 +5514,7 @@ fn apply_batch_result(
     }
     if result.inconclusive_reason.is_some() {
         return Some(BatchDrainResult {
+            paused: Default::default(),
             shipped: shipped.clone(),
             punted: punted.clone(),
             escalated: escalated.clone(),
@@ -5452,6 +5527,7 @@ fn apply_batch_result(
     }
     if result.held_reason.is_some() || result.no_change {
         return Some(BatchDrainResult {
+            paused: Default::default(),
             shipped: shipped.clone(),
             punted: punted.clone(),
             escalated: escalated.clone(),
@@ -5470,6 +5546,7 @@ fn apply_batch_result(
         forget_batch_disposition(&actual, shipped, punted, escalated, shelved, skipped);
         shipped.push(actual.clone());
         return Some(BatchDrainResult {
+            paused: Default::default(),
             shipped: shipped.clone(),
             punted: punted.clone(),
             escalated: escalated.clone(),
@@ -5566,6 +5643,7 @@ pub(crate) fn drain_batch_pipelined_with_caps(
     let env_halt_after = driver.environment_halt_after();
     let mut in_flight: std::collections::VecDeque<InFlightMember> =
         std::collections::VecDeque::new();
+    let mut paused = PausedChanges::default();
     let mut launched = 0usize;
     let mut no_more_heads = false;
 
@@ -5617,9 +5695,7 @@ pub(crate) fn drain_batch_pipelined_with_caps(
                     break;
                 }
             }
-            let Some(head) = driver
-                .next_head_excluding(&skipped.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>())
-            else {
+            let Some(head) = driver.next_head_excluding(&paused.excluded(&skipped)) else {
                 no_more_heads = true;
                 break;
             };
@@ -5647,6 +5723,7 @@ pub(crate) fn drain_batch_pipelined_with_caps(
         let Some(member) = in_flight.pop_front() else {
             if let Some(halt) = halted {
                 return BatchDrainResult {
+                    paused,
                     shipped,
                     punted,
                     escalated,
@@ -5663,12 +5740,11 @@ pub(crate) fn drain_batch_pipelined_with_caps(
                     && launched >= max.unwrap()
                     && !no_more_heads
                     && driver
-                        .next_head_excluding(
-                            &skipped.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>(),
-                        )
+                        .next_head_excluding(&paused.excluded(&skipped))
                         .is_some())
             {
                 return BatchDrainResult {
+                    paused,
                     shipped,
                     punted,
                     escalated,
@@ -5692,6 +5768,7 @@ pub(crate) fn drain_batch_pipelined_with_caps(
                 DRIVE_EXIT_CLEAN
             };
             return BatchDrainResult {
+                paused,
                 shipped,
                 punted,
                 escalated,
@@ -5704,6 +5781,16 @@ pub(crate) fn drain_batch_pipelined_with_caps(
         };
 
         let through_ci = driver.wait_spec_through_ci(member.handle);
+        if paused.record(&member.spec, &through_ci) {
+            launched -= 1;
+            if matches!(
+                cap_stop_out,
+                Some(crate::drain_caps::CapStop::Iterations { .. })
+            ) {
+                *cap_stop_out = None;
+            }
+            continue;
+        }
         let should_finish_serial = through_ci.exit_code == 0
             && through_ci.inconclusive_reason.is_none()
             && through_ci.held_reason.is_none()
@@ -5767,6 +5854,10 @@ pub(crate) fn drain_batch_pipelined_with_caps(
             continue;
         }
         let final_result = driver.finish_spec_after_ci(&member.spec);
+        if paused.record(&member.spec, &final_result) {
+            launched -= 1;
+            continue;
+        }
         let serial_unshelved_fail =
             final_result.exit_code != 0 && final_result.shelved_reason.is_none();
         let env_halt = env_streak.observe(&final_result, env_halt_after);
@@ -5866,6 +5957,7 @@ pub(crate) fn drain_batch_with_caps(
         start,
         cap_stop_out,
         &mut EnvironmentStreak::default(),
+        PausedChanges::default(),
     )
 }
 
@@ -5881,6 +5973,7 @@ fn drain_batch_with_caps_streak(
     start: std::time::Instant,
     cap_stop_out: &mut Option<crate::drain_caps::CapStop>,
     env_streak: &mut EnvironmentStreak,
+    mut paused: PausedChanges,
 ) -> BatchDrainResult {
     let mut shipped: Vec<String> = Vec::new();
     let mut punted: Vec<String> = Vec::new();
@@ -5896,9 +5989,7 @@ fn drain_batch_with_caps_streak(
     loop {
         // Resolve the head first: a `--max` of exactly the batch size should
         // report `Drained` (the batch genuinely emptied), not `MaxReached`.
-        let Some(head) = driver
-            .next_head_excluding(&skipped.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>())
-        else {
+        let Some(head) = driver.next_head_excluding(&paused.excluded(&skipped)) else {
             // EPIC-28: clean drain or drained-with-shelved. The latter
             // wins whenever any failure shelved a spec, regardless of how
             // many independents shipped after — the operator still has to
@@ -5916,6 +6007,7 @@ fn drain_batch_with_caps_streak(
                 DRIVE_EXIT_CLEAN
             };
             return BatchDrainResult {
+                paused,
                 shipped,
                 punted,
                 escalated,
@@ -5930,6 +6022,7 @@ fn drain_batch_with_caps_streak(
         // land, then stop before picking up another head.
         if driver.stop_requested() {
             return BatchDrainResult {
+                paused,
                 shipped,
                 punted,
                 escalated,
@@ -5947,6 +6040,7 @@ fn drain_batch_with_caps_streak(
         if let Some(limit) = max {
             if acted >= limit {
                 return BatchDrainResult {
+                    paused,
                     shipped,
                     punted,
                     escalated,
@@ -5980,6 +6074,7 @@ fn drain_batch_with_caps_streak(
             if let Some(stop) = stop {
                 *cap_stop_out = Some(stop);
                 return BatchDrainResult {
+                    paused,
                     shipped,
                     punted,
                     escalated,
@@ -5999,6 +6094,7 @@ fn drain_batch_with_caps_streak(
         if shipped.iter().any(|s| s == &head) {
             shipped.retain(|s| s != &head);
             return BatchDrainResult {
+                paused,
                 shipped,
                 punted,
                 escalated,
@@ -6010,6 +6106,9 @@ fn drain_batch_with_caps_streak(
             };
         }
         let result = driver.run_spec(&head);
+        if paused.record(&head, &result) {
+            continue;
+        }
         acted += 1;
         let env_halt = env_streak.observe(&result, env_halt_after);
         if result.exit_code != 0 {
@@ -6036,6 +6135,7 @@ fn drain_batch_with_caps_streak(
                 if let Some(cause) = env_halt {
                     // trace:BUG-1930 | ai:claude
                     return BatchDrainResult {
+                        paused,
                         shipped,
                         punted,
                         escalated,
@@ -6051,6 +6151,7 @@ fn drain_batch_with_caps_streak(
                 // trace:BUG-1608 | ai:claude
                 if failure_budget_exhausted(shelve_events, max_failures) {
                     return BatchDrainResult {
+                        paused,
                         shipped,
                         punted,
                         escalated,
@@ -6064,6 +6165,7 @@ fn drain_batch_with_caps_streak(
                 continue;
             }
             return BatchDrainResult {
+                paused,
                 shipped,
                 punted,
                 escalated,
@@ -6103,6 +6205,7 @@ fn drain_batch_with_caps_streak(
         // trace:BUG-257 | ai:claude
         if result.inconclusive_reason.is_some() {
             return BatchDrainResult {
+                paused,
                 shipped,
                 punted,
                 escalated,
@@ -6121,6 +6224,7 @@ fn drain_batch_with_caps_streak(
         // re-runs the drain to continue. trace:BUG-250 | ai:claude
         if result.held_reason.is_some() || result.no_change {
             return BatchDrainResult {
+                paused,
                 shipped,
                 punted,
                 escalated,
@@ -6152,6 +6256,7 @@ fn drain_batch_with_caps_streak(
             );
             shipped.push(actual.clone());
             return BatchDrainResult {
+                paused,
                 shipped,
                 punted,
                 escalated,
@@ -6541,6 +6646,7 @@ where
     let mut escalated = Vec::new();
     let mut shelved: Vec<String> = Vec::new();
     let mut skipped: Vec<(String, String)> = Vec::new();
+    let mut paused = PausedChanges::default();
     // BUG-1930: one streak for the whole chain — a denied spec at the end of
     // one batch and another at the start of the next are still consecutive.
     // trace:BUG-1930 | ai:claude
@@ -6570,7 +6676,9 @@ where
             start,
             &mut batch_cap_stop,
             &mut env_streak,
+            paused,
         );
+        paused = result.paused.clone();
 
         for spec in &result.shipped {
             forget_batch_disposition(
@@ -6629,6 +6737,7 @@ where
         if let Some(stop) = batch_cap_stop {
             *cap_stop_out = Some(stop);
             return BatchChainDrainResult {
+                paused,
                 steps,
                 shipped,
                 punted,
@@ -6646,6 +6755,7 @@ where
             BatchDrainOutcome::Drained | BatchDrainOutcome::DrainedWithShelved => continue,
             BatchDrainOutcome::MaxReached => {
                 return BatchChainDrainResult {
+                    paused,
                     steps,
                     shipped,
                     punted,
@@ -6660,6 +6770,7 @@ where
             }
             BatchDrainOutcome::Failed(phase) => {
                 return BatchChainDrainResult {
+                    paused,
                     steps,
                     shipped,
                     punted,
@@ -6675,6 +6786,7 @@ where
             // trace:BUG-1930 | ai:claude
             outcome @ BatchDrainOutcome::EnvironmentBlocked { .. } => {
                 return BatchChainDrainResult {
+                    paused,
                     steps,
                     shipped,
                     punted,
@@ -6689,6 +6801,7 @@ where
             }
             BatchDrainOutcome::Stalled => {
                 return BatchChainDrainResult {
+                    paused,
                     steps,
                     shipped,
                     punted,
@@ -6706,6 +6819,7 @@ where
                 shipped: actual,
             } => {
                 return BatchChainDrainResult {
+                    paused,
                     steps,
                     shipped,
                     punted,
@@ -6723,6 +6837,7 @@ where
             }
             BatchDrainOutcome::Inconclusive => {
                 return BatchChainDrainResult {
+                    paused,
                     steps,
                     shipped,
                     punted,
@@ -6741,6 +6856,7 @@ where
             // on to the next batch. trace:BUG-250 | ai:claude
             outcome @ (BatchDrainOutcome::Held | BatchDrainOutcome::NoChange) => {
                 return BatchChainDrainResult {
+                    paused,
                     steps,
                     shipped,
                     punted,
@@ -6767,6 +6883,7 @@ where
         (BatchDrainOutcome::Drained, 0)
     };
     BatchChainDrainResult {
+        paused,
         steps,
         shipped,
         punted,

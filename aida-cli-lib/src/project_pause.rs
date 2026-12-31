@@ -11,7 +11,7 @@ pub(crate) enum State {
 }
 
 #[derive(Debug)]
-pub(crate) struct ProjectPaused(String);
+pub(crate) struct ProjectPaused(String, pub(crate) String);
 
 impl std::fmt::Display for ProjectPaused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -87,6 +87,15 @@ pub(crate) type Target<'a> = (&'a Path, &'a str, Option<&'a str>, Option<&'a Pat
 
 impl State {
     pub(crate) fn admit(&self, target: Target<'_>, open: Result<bool, Error>) -> Result<()> {
+        self.admit_scope(target, open, aida_core::id_identity::same_id)
+    }
+
+    fn admit_scope(
+        &self,
+        target: Target<'_>,
+        open: Result<bool, Error>,
+        matches: fn(&str, &str) -> bool,
+    ) -> Result<()> {
         let reason = match self {
             Self::Running => return open.map(|_| ()),
             Self::Paused { since, by } => format!("since {since} by {by}"),
@@ -94,7 +103,7 @@ impl State {
         };
         // Unlike the work limit, In Progress, --resume and a branch alone do not count.
         let spec = target.1;
-        if matches!(open, Ok(true)) || local(target) {
+        if matches!(open, Ok(true)) || local(target, matches) {
             return open.map(|_| ());
         }
         let mut message = format!(
@@ -103,15 +112,33 @@ impl State {
         if let Err(error) = open {
             message.push_str(&format!(" {error:#}"));
         }
-        Err(ProjectPaused(message).into())
+        Err(ProjectPaused(message, self.detail()).into())
+    }
+
+    pub(crate) fn detail(&self) -> String {
+        match self {
+            Self::Paused { since, by } => format!("since {since}, by {by}"),
+            Self::Unreadable(why) => why.clone(),
+            Self::Running => "pause ended".into(),
+        }
+    }
+
+    // trace:STORY-4658 | ai:codex
+    pub(crate) fn check_impl(&self, target: Target<'_>) -> Result<()> {
+        if *self == State::Running || local(target, str::eq_ignore_ascii_case) {
+            return Ok(());
+        }
+        let changes = crate::forge::forge_for_open_change(target.0).open_changes_for_spec(target.1);
+        let open = changes.map(|rows| !rows.is_empty());
+        self.admit_scope(target, open, str::eq_ignore_ascii_case)
     }
 }
 
-fn local((root, spec, branch, path): Target<'_>) -> bool {
+fn local((root, spec, branch, path): Target<'_>, matches: fn(&str, &str) -> bool) -> bool {
     let slug = crate::slugify(spec);
     crate::list_leases(root)
         .iter()
-        .any(|l| l.scope == spec && l.worktree_path.is_dir())
+        .any(|l| matches(&l.scope, spec) && l.worktree_path.is_dir())
         || path
             .map(Path::to_owned)
             .or_else(|| crate::session_start::pickup_worktree_path(root, &slug).ok())
@@ -148,13 +175,13 @@ pub(crate) fn check_start(
     };
     // A scope that names no spec has no change to ask the forge about.
     let Some(req) = req else {
-        return state.admit((&*root, spec, branch, path), Ok(false));
+        let typed = (&*root, spec, branch, path);
+        return state.admit_scope(typed, Ok(false), str::eq_ignore_ascii_case);
     };
     let id = crate::claim::claim_scope_id(req);
     let target = (&*root, id.as_str(), branch, path);
-    if local(target) || local((&*root, spec, branch, path)) {
+    if spec != id && local((&*root, spec, branch, path), str::eq_ignore_ascii_case) {
         return Ok(());
     }
-    let changes = crate::forge::forge_for_open_change(&root).open_changes_for_spec(&id);
-    state.admit(target, changes.map(|rows| !rows.is_empty()))
+    state.check_impl(target)
 }
