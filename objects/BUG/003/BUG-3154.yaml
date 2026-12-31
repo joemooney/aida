@@ -14,12 +14,12 @@ description: |-
   - [ ] The head is still compared directly before the verdict is recorded; a verdict for another head is never recorded.
   - [ ] When the time is over, the draft is left as BUG-3143 describes, and the line says that the forge did not answer, not that the head moved.
   - [ ] A test through the real command shows: two failures and then the right head = recorded; failures and then another head = refused.
-status: InProgress
+status: Done
 priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T22:32:30.156253896Z
-modified_at: 2026-12-31T02:37:25.767426427Z
+modified_at: 2026-12-31T02:49:26.594520882Z
 req_type: Bug
 comments:
 - id: 01a2c923-c190-71b1-89ee-c79cf761d070
@@ -63,6 +63,12 @@ comments:
   modified_at: 2026-12-31T02:37:25.767426427Z
   session_id: 01a2c946d69f
   harness_version: codex-cli 0.167.0
+- id: 01a2ca00-9942-7943-9b26-0df48c78b602
+  author: aida-publication-done
+  content: Implementer push 13e8bbf0712d declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T02:49:26.594520390Z
+  modified_at: 2026-12-31T02:49:26.594520390Z
+  session_id: 01a2c946d69f
 history:
 - id: 01a2c947-8e92-7213-9815-853962e762e4
   author: aida-session-start
@@ -71,6 +77,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2ca00-9942-7943-9b26-0de158884cef
+  author: aida-publication-done
+  timestamp: 2026-12-31T02:49:26.594518787Z
+  session_id: 01a2c946d69f
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 9113063ab7879df11478807a2365b59c5d32d79c
   branch: main
