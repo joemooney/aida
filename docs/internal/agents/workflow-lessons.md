@@ -141,7 +141,7 @@ Related: [[feedback_pushback_on_overengineering]] (advocacy includes saying no t
 
 ### feedback_new_vendor_dispatch_policy
 
-**Policy:** every dispatch to a vendor that is new to the project or has no record yet runs under three standing gates:
+**Policy:** every dispatch to a vendor that is new to the project, has no record yet, or has not been released from these gates runs under three standing gates:
 
 1. **Draft-for-review-only.** Output from the vendor is never auto-merged. A master/advisor verdict is mandatory before any merge.
 2. **Cross-validate every ship** against an existing spec's acceptance or another agent's implementation (substrate-as-bouncer at PR-open): check **provenance/novelty** and **verify factual/substrate claims against the store, not plausibility**.
@@ -168,7 +168,7 @@ The litmus:
 **Why:** over the session, dispatch was repeatedly threatened by single points of failure — the aida MCP server disconnected/reconnected many times, two worktree-isolated agents died mid-flight *before committing* (salvageable only via leftover worktree diffs), one agent stalled waiting on a background-test notification that never came (reaped child), and `aida pull` stranded autostashes on index-lock contention. None should halt progress.
 
 **How to apply:**
-- **Spread across vendors** — a single vendor/MCP outage must not stop everything. Honor per-vendor policy [[feedback_new_vendor_dispatch_policy]] (a new vendor = draft for review, cross-checked, narrow tasks).
+- **Spread across vendors** — a single vendor/MCP outage must not stop everything. Honor per-vendor policy [[feedback_new_vendor_dispatch_policy]] (a vendor under these gates = draft for review, cross-checked, narrow tasks; follow each vendor's declared sandbox posture).
 - **CLI is the resilient surface** — route load-bearing dispatch/reads through the `aida` CLI (`AIDA_AGENT_OUTPUT`/TOON), not MCP.
 - **Commit-early / resumable** — brief committing agents to commit+push as soon as it builds (crash-resilience; proven salvage pattern), and prefer resumable dispatch with liveness timeouts over indefinite waits.
 - Resilience work is scoped in **SPIKE-76** (accept-vs-engineer split; smallest slice before any daemon-grade infra — [[feedback_pushback_on_overengineering]]).

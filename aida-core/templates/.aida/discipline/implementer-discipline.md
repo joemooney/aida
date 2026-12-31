@@ -536,7 +536,11 @@ harness:
 Anchor on the harness's own shape instead:
 `^test result: ok\. [0-9]+ passed.*0 filtered out` and `^test result: FAILED`.
 
-Better still, wait on the *process* by its number (`while kill -0 <number>; do sleep 30; done`) rather than on log content, then read the terminal line once.
+Better still, wait for the end of the *process*, not for log content, then read the terminal
+line once. If your own shell started the job, keep its number (`$!`) and use `wait <number>`,
+which also gives you the exit status. If you watch from outside, wait for a last line that the
+job itself writes with its exit status. A loop on `kill -0 <number>` is not enough: a finished
+child that nobody collected still answers, and the number can go to another job.
 
 **Why:** a false "done" makes you report a green suite you never actually saw, which is
 exactly the failure [[Evidence and measuring]] and
