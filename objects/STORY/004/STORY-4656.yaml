@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-31T10:13:38.263353241Z
+modified_at: 2026-12-31T13:35:26.307341581Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -799,6 +799,23 @@ comments:
   modified_at: 2026-12-31T09:16:07.041461841Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cc50-0707-7ea2-a3f0-38d46b51ffb0
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 0024db7e97e48abeea7322b4478ebe773293a6d9 and the pending native diff for slice 5. HEAD matches origin/main. The working diff covers 13 tracked files, with no untracked additions. The host supplies the publication commit.
+
+    AC2: [evidence: configuration-validation] scripts/check-gate-dependencies.py --base origin/main passed with no new edges. The engine keeps option text outside its send path.
+    AC3: [evidence: behavioral-test] aida-mcp/src/mcp.rs:2944 and aida-cli-lib/src/mailbox_engine.rs:247 share send with the CLI. All nine story_4656_s5_ tests in aida-cli-lib/src/tests/mcp_tests.rs:6560 passed on the restored code. The same process lost its stamp and private parent access on the second live row. The driver caught all eight isolated faults including replacing the audience, caching the audience or session, and dropping event or seat evidence. The base run reproduced the missing event and session.
+    AC4: [evidence: behavioral-test] All 15 story_4656_mail_golden tests passed with unchanged fixtures. The parity test at mcp_tests.rs:6735 compares the entire stored reply after clearing ID and time. Both host alerts still use the CLI path. AC1 and AC5 and the remaining engine migration are outside this Refs slice.
+
+    I checked both diffs, matching spellings across JSON, routing, schema and docs. I checked blank strings, mixed whitespace, explicit and inferred targets, zero/one/multiple matches and conflicting session evidence. I found CLI hints beyond the queue hint in seat, operator and enrollment errors and kept them scoped to command callers. No send grants inspection rights. Fresh audience checks guard lookup and post-body validation. Missing private evidence refuses without writing. No existing test was weakened or inline contract removed. The writer inventory now records an unresolved lexical route for the imported engine call and remains blocked. Event emission stays best effort and the CLI alone accepts a new thread name. The read-only portable skill directory prevented full template sync, so I matched the changed onboarding line to the master and checked templates.
+
+    Validation also passed the CLI build, 63 guards, 619 filtered CLI library tests, 2 MCP tests and all 53 fast checks. No actionable findings remain in this slice.
+  created_at: 2026-12-31T13:35:26.307341581Z
+  modified_at: 2026-12-31T13:35:26.307341581Z
+  session_id: 01a2cb969d03
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe

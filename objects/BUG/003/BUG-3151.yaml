@@ -23,7 +23,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T20:20:53.347987163Z
-modified_at: 2026-12-31T09:51:36.940984209Z
+modified_at: 2026-12-31T13:35:54.892112641Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:40f3bee8
@@ -262,6 +262,44 @@ comments:
   modified_at: 2026-12-31T09:45:55.356263416Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cbe8-f5a2-7422-a423-2e6c8a473f94
+  author: dirtlab
+  content: |
+    ## Implementer self-review
+    Reviewed HEAD: 52c1198f22490708465f082d9be000fdfdf51c97 plus the pending native edits. Inspected the merge-base diff, git diff HEAD, untracked files and the resulting diff against origin/main. Host publication has not run yet.
+
+    AC1 [evidence: behavioral-test] ship_from_seat.rs:3041 and bug_3151_publication exercise both providers through push, comment, handoff, including human edits, heading indentation, host merge and long text.
+    AC2 [evidence: behavioral-test] ship_from_seat.rs:3294 and bug_3151_publication cover replay, other account, middle headings and review threads.
+    AC3 [evidence: behavioral-test] ship_from_seat.rs:3310 and bug_3151_empty check the exact diagnostic for six rows on each provider. The receipt-verified note is excluded while its independent notice remains.
+    AC4 [evidence: behavioral-test] bug_3151_warnings checks listing, post, branch and stale head failures, successful publication and single warnings.
+    AC5 [evidence: behavioral-test] ship_from_seat.rs:3284 and bug_3151_cases check the single footer with and without the draft notice.
+    AC6 [evidence: behavioral-test] review_prompt.rs:13,189, review_prepare.rs:1029 and review_launch.rs:130 use display-only text. bug_3151_publication and bug_3151_warnings check newest matching text, older head, ID/scope separation and read diagnostics.
+
+    Three clean tests passed. Three control tests passed and all nine isolated faults failed the intended tests in one instrumented build. Removed all switches and verified the saved diff. The initial test probe exposed a missing --version response. Both fixtures now assert executable selection. Portability, 37 Python ratchet tests, gate dependencies, CLI build and changed-file rustfmt passed. Broader gates pending at this writing.
+
+    Checked heading and account comparisons, trailer spelling and continuations, zero/one/many comments, intervening edits, stale ownership and the unchanged gate and plan paths. No new grant, gate bypass or contract change. Account sharing permits a matching manually written heading. Listing and posting remain separate across machines. No live forge or post-publication CI evidence from this native seat.
+  created_at: 2026-12-31T11:42:51.366300868Z
+  modified_at: 2026-12-31T11:42:51.366300868Z
+  session_id: 01a2cb82c660
+  harness_version: codex-cli 0.180.0
+- id: 01a2cc3a-fd12-7f51-aa33-283dfb4f556b
+  author: dirtlab
+  content: |-
+    ## Implementer self-review follow-up
+    Reviewed HEAD: 52c1198f22490708465f082d9be000fdfdf51c97 plus the final pending patch. AC5 [evidence: behavioral-test] The existing full-body check at bug_2705_seat_clone_leftover_tests.rs:829 now expects the footer with no mark handling. All 14 draft and leftover cases and all three new tests passed in the final 473-test run. 469 passed, 2 ignored, 2 failed. task_2155_fast_gate_job_ends_on_blocked_signals and generate_review_prompt_carries_the_approach_and_says_so_when_absent failed identically on all three runs of one origin/main build. The two-node dispatcher timed out once, then passed on all three base runs and the final branch run. No driver or untracked file remains. Workspace target rustfmt passed. FAST exited 2 because check-private-details.py reads deleted lane_text.rs through the read-only index. The scanner passed with the final path inventory in a temporary index. Post-commit FAST remains with the host.
+  created_at: 2026-12-31T13:12:27.268964061Z
+  modified_at: 2026-12-31T13:12:27.268964061Z
+  session_id: 01a2cb82c660
+  harness_version: codex-cli 0.180.0
+- id: 01a2cc50-76b0-7693-8526-7bf4a72588e6
+  author: dirtlab
+  content: |-
+    ## Implementer self-review — FAST repair
+    Reviewed HEAD: 9eb4da782ecd0117543ecf9126aca75f0e7bb815 plus one pending inventory row. PR text update for product: scripts/store-writers.toml classifies post_repair_text's String truncation as in-memory formatting only. The separate forge post is unchanged. I discarded an unrelated reorder from regeneration. All 59 inventory tests and all 53 FAST gates passed, including workspace formatting and documentation coverage. Final additions are 193 program lines, 310 test lines and one inventory row.
+  created_at: 2026-12-31T13:35:54.892112641Z
+  modified_at: 2026-12-31T13:35:54.892112641Z
+  session_id: 01a2cb82c660
+  harness_version: codex-cli 0.180.0
 history:
 - id: 01a2c8a0-a499-7e40-89ed-5ef8433f7e46
   author: joe
