@@ -177,6 +177,7 @@ fn bug_3134_d_all_rows() {
     assert_eq!(check(temp.path(), &names).len(), 3);
 }
 
+#[cfg(unix)]
 fn remove(cwd: &Path, row: &Value) {
     let action = row["action"].as_str().unwrap();
     let command = action
@@ -192,6 +193,7 @@ fn remove(cwd: &Path, row: &Value) {
     assert!(out.status.success(), "{command}: {out:?}");
 }
 
+#[cfg(unix)]
 #[test]
 fn bug_3134_e_f_linked_checkout() {
     let temp = repo();
@@ -251,6 +253,7 @@ fn bug_3134_e_f_linked_checkout() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn bug_3134_g_roots() {
     let temp = repo();
@@ -270,6 +273,7 @@ fn bug_3134_g_roots() {
     check(&nested, &[]);
 }
 
+#[cfg(unix)]
 #[test]
 fn bug_3134_k_link() {
     let temp = repo();
@@ -356,6 +360,7 @@ fn bug_3134_full_doctor() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn bug_3134_timeout() {
     let temp = repo();
