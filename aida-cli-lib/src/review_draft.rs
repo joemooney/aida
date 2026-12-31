@@ -2543,12 +2543,6 @@ mod standalone_review_verdict_parent_tests {
             assert!(err.ends_with(rv::APPROVAL_ROUTES), "{edit}: {err}");
             assert_eq!(kept(&f.root), before, "{edit}");
         }
-        let mut closed = completed.clone();
-        closed.insert("closed_by_merge".into(), "0123abc".into());
-        put(&closed);
-        f.record(&draft.verdict, &draft.findings, Some(&reviewer))
-            .unwrap();
-        crate::gate::review_marker::write(&f.root, &claim).unwrap();
         put(&completed);
         f.record(&draft.verdict, &draft.findings, Some(&reviewer))
             .unwrap();
@@ -2557,6 +2551,24 @@ mod standalone_review_verdict_parent_tests {
         let seat = recorded.attestation.and_then(|a| a.seat);
         assert_eq!(seat.as_deref(), Some("reviewer"));
         assert!(crate::gate::review_marker::read(&f.root, 59).is_none());
+        crate::gate::review_marker::write(&f.root, &claim).unwrap();
+        let mut closed = completed.clone();
+        closed.insert("closed_by_merge".into(), "0123abc".into());
+        put(&closed);
+        f.record(&draft.verdict, &draft.findings, Some(&reviewer))
+            .unwrap();
+        // A record the ledger has seen closed is not opened again.
+        put(&completed);
+        let before = kept(&f.root);
+        let err = f
+            .record(&draft.verdict, &draft.findings, Some(&reviewer))
+            .unwrap_err();
+        let err = format!("{err:#}");
+        assert!(
+            err.contains("review changed during sweep delivery; refusing stale approval"),
+            "{err}"
+        );
+        assert_eq!(kept(&f.root), before);
     }
 
     /// The verdict file, the ledger and the claim, byte for byte.
