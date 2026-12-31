@@ -1,10 +1,8 @@
 job: fleet-heartbeat
-last_run: 2026-12-31T02:51:36.269982337Z
+last_run: 2026-12-31T03:00:30.212613661Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: dell1 6, dell2 2 lanes; 8 in line
-due_since: 2026-12-31T02:45:21.464344670Z
-due_reason: every 1h
+note: dell1 6, dell2 2; product merged-tree run
