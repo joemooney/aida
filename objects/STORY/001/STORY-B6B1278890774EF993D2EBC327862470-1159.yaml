@@ -30,7 +30,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-25T13:25:03.784661759Z
-modified_at: 2026-12-31T10:54:30.715029782Z
+modified_at: 2026-12-31T10:55:15.608094513Z
 req_type: Story
 tags:
 - antigravity
@@ -670,6 +670,12 @@ comments:
   content: 'Lane exit evidence: retained branch `story-4551-agy-product` at head `e6b58ea6877b01f252ef7d46be3836e6b8d98c2a`.'
   created_at: 2026-12-31T10:54:30.715023126Z
   modified_at: 2026-12-31T10:54:30.715023126Z
+  session_id: 01a2cb26591a
+- id: 01a2cbbd-6098-7ed1-9a63-13cfcf8266b7
+  author: lane-recovery
+  content: 'Lane exit evidence: retained branch `story-4551-agy-product` at head `unavailable`.'
+  created_at: 2026-12-31T10:55:15.608090038Z
+  modified_at: 2026-12-31T10:55:15.608090038Z
   session_id: 01a2cb26591a
 history:
 - id: 01a2ad61-07fe-77a3-b637-bf62ee000e96
