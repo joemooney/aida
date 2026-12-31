@@ -363,7 +363,7 @@ measurement was right, the sentence built on it was wrong.
 |---|---|
 | two null-provenance verdict files written today | "the 419 are not legacy" |
 | 127/556 identifiable **corpus-wide** | sized a **per-call** guard at 77% |
-| 216/336 `from=joe` carry no role tag | "the envelope carries nothing" |
+| 216/336 `from=<sender>` carry no role tag | "the envelope carries nothing" |
 
 **Why this is not [[feedback_never_conclude_from_truncated_command_output]].**
 Nothing was filtered. Each measurement survives re-running unbounded, because
@@ -568,7 +568,7 @@ In a parallel multi-agent fan-out (2026-06-12), reviewing 7 agent PRs as the int
 
 When a user reports friction ("I had to do X manually", "this didn't happen automatically", "I expected Y but got Z"), the first instinct is often to file a TASK proposing a new capability that would have prevented the friction. **Pause before filing.** Diagnose first.
 
-**Why:** 2026-05-14 incident — user said "why is there no `aida merge`? I had to type `gh pr merge 28 --squash`." I filed STORY-129 proposing an `aida merge` verb. Then on the user's "step back and don't blindly agree" challenge, I self-critiqued and proposed a narrower `/aida-review CI-resume` fix. THEN the user ran the gh command and got *"already merged"* — meaning the autonomous flow had actually fired correctly all along. PR-28 was merged. My filings were premised on a broken autonomous flow that wasn't broken. STORY-129 rejected; ~30 minutes of design speculation wasted.
+**Why:** A manual merge seemed necessary for PR-28. I filed STORY-129 for an `aida merge` command, then reconsidered and proposed a narrower `/aida-review CI-resume` change. Only then did `gh pr merge 28 --squash` report *"already merged"*. The automatic merge had worked. STORY-129 was rejected after about 30 minutes of unnecessary design work.
 
 The actual symptom was **timing/visibility** (user didn't witness the autonomous merge happen), not a **missing capability**.
 

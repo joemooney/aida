@@ -283,13 +283,13 @@ NOT gated: `aida edit` for execution flips (Approved→InProgress→Done), `aida
 
 ### feedback_advisor_triage_mailbox_regularly
 
-The advisor seat owns its `aida mailbox inbox` — read it, extract still-open items, act/capture, advance the watermark. Letting it pile up (the operator found 24 unread spanning 2 weeks of handoffs/coordination/decision-flags I never triaged while heads-down shipping code) is the literal "advisor as a black box" failure mode.
+The advisor owns its `aida mailbox inbox`. Read it, act on or record open items, and advance the watermark. In one case, 24 unread messages about handoffs, coordination and decisions built up over two weeks while the advisor focused on shipping code. Other agents could not tell which items had been handled.
 
 **Why:** the mailbox is the cross-agent/human coordination surface; an unread backlog means flagged decisions and handoffs sit invisible. By the time it's noticed, the items are usually stale (all 24 turned out resolved/merged), but you can't know that without triaging — and a genuinely-live item could be buried.
 
-**A NUMBER THAT WON'T CLEAR = DIAGNOSE ITS SOURCE, don't repeat the action (operator caught, 2026-06-26).** The operator asked 3× "why is your inbox:N"; each time I just re-read the inbox — but actual unread was already 0. The statusline `inbox:N` comes from `read_urgent_unread_count` (main.rs ~74329 → `build_notice` over the local `.aida/mailbox/` layer), a SEPARATE count that doesn't reconcile with the read-watermark, so reading the inbox can never zero it (BUG filed; fix in flight). LESSON: when a surfaced count doesn't drop despite the obvious clearing action, trace WHERE the number comes from before repeating the action — the count may be a buggy/stale separate metric, not a real backlog.
+**If a count stays high, trace its source before repeating the action.** Three inbox reads left `inbox:N` unchanged even though actual unread mail was already at zero. The statusline used `read_urgent_unread_count` via `build_notice` over `.aida/mailbox/`. That separate count ignored the read watermark, so reading mail could never clear it.
 
-**How to apply:** run an inbox pass each advisor session (or on a cadence). `aida mailbox inbox` advances the read-watermark (clears unread); `--peek` glances without consuming; `--unread` shows only new. There is NO delete-received verb (`retract`/`delete` are sender-side) — messages persist as an audit trail, so "clear" = mark-read, not delete. Surface unread mail in the cockpit so it can't rot again — this is why "see mail" was the operator's #1 [[project_aida_is_a_probe_not_the_objective]] TUI-cockpit desire (EPIC-53). Related: [[feedback_dialog_role_responsibilities]], [[feedback_advocate_not_be_passive]].
+**How to apply:** run an inbox pass each advisor session (or on a cadence). `aida mailbox inbox` advances the read-watermark (clears unread); `--peek` glances without consuming; `--unread` shows only new. There is NO delete-received verb (`retract`/`delete` are sender-side) — messages persist as an audit trail, so "clear" = mark-read, not delete. Surface unread mail in the cockpit so it can't rot again (EPIC-53, [[project_aida_is_a_probe_not_the_objective]]). Related: [[feedback_dialog_role_responsibilities]], [[feedback_advocate_not_be_passive]].
 
 **2026-09-18 escalation of this rule (product seat, 4 stale status mails):** the advisor sent CHANGES REQUESTED on #1946 (15:20) and #1949 (16:05) by mail; I never read the inbox and reported both PRs "at the advisor's gate" four times over six hours until the operator relayed the complaint. Hard rule now: **read `aida mailbox inbox --unread` BEFORE writing any status mail or "at your gate" claim, and after every merge/shelve notification.** `aida awaiting --notice` shows the unread count on every turn — a non-zero mail count means read first. The inbox marks messages read; `--peek`/notice do not.
 
@@ -368,8 +368,8 @@ bottleneck again, now mediating two advisors).
 Guardrails that keep this from violating the coherence rule above:
 1. **Clear lanes:** intake *proposes* (backlog); execution *drives the agreed
    queue*. Neither freelances into the other's lane.
-2. **The `advisor` seat is the MASTER; `product` is subordinate (operator-settled
-   2026-05-31).** Ranked, not co-equal: the `advisor` seat is the single master
+2. **The `advisor` seat is the master and `product` is subordinate.**
+   The `advisor` seat is the single master
    from the body above — product owner, architecture-coherence holder, and it
    **retains veto over the `product` (intake) seat**. `product` *proposes* into
    the backlog; `advisor` *approves / vetoes* and holds coherence. The operator
@@ -383,9 +383,9 @@ Guardrails that keep this from violating the coherence rule above:
    `advisor` for execution) so the statusline/role-list tells them apart.
 
 So: a *functional/workflow-stage* advisor split is viable now; the *subsystem*
-delegation (SPIKE-10) is still the later, separate evolution. trace:2026-05-31-operator-direction
+delegation (SPIKE-10) remains a separate future step.
 
-### Two-advisor coordination protocol (operator-settled 2026-05-31)
+### Two-advisor coordination protocol
 
 Full write-up: `docs/advanced/multi-advisor-coordination.md` → "Near-term: the functional
 two-advisor split" section (distinct from that doc's SPIKE-10 subsystem tracks). Core:
@@ -413,7 +413,7 @@ two-advisor split" section (distinct from that doc's SPIKE-10 subsystem tracks).
   escalating to the operator only for genuine operator-level calls (not every
   fork). `product` is subordinate intake, not co-equal.
 
-### The logical/physical lens (operator framing, 2026-05-31)
+### The logical/physical lens
 
 The cleanest mental model (from DB design): **`product` = logical design**
 (aspirational — what the system *should* do, implementation-independent);
@@ -443,7 +443,6 @@ build, constraints, what's *buildable* and how).
 - [[feedback_self_test_via_dogfood_merge]] — multi-agent dogfood exposes coordination + conflict patterns. Each merge is also a coordination test.
 - [[feedback_pushback_on_overengineering]] — sibling agents may propose EPIC-shaped solutions; master pushes back to smallest-valuable-slice + revisit triggers.
 - SPIKE-10 + STORY-362/363/364/365 — the future state where this asymmetry decomposes into subsystem-scoped masters.
-- 2026-05-22 user direction: *"there is only one master advisor unless we create subsystems and delegate responsibility ... So with one master permission must be sought before merging changes that impact the system architecture."*
 
 ### feedback_rework_briefs_advisory_framing_gets_skipped
 
