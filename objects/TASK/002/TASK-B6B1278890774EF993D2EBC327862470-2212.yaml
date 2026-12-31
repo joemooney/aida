@@ -16,12 +16,12 @@ description: |
   - make check-ci-fast green.
 
   Approved by the core advisor on 2026-12-28 without a brief signature (codex, test only). The last slice of STORY-3962: the story stops after D3 (see its D4/D5 sketch comment).
-status: Approved
+status: InProgress
 priority: Medium
 owner: ''
 feature: Uncategorized
 created_at: 2026-12-29T02:42:41.889365886Z
-modified_at: 2026-12-31T11:43:47.505140835Z
+modified_at: 2026-12-31T11:44:12.383534866Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -236,6 +236,15 @@ history:
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
   changes: []
+- id: 01a2cbea-305f-7d50-8938-ea98b964ff0e
+  author: aida-pr-open
+  timestamp: 2026-12-31T11:44:12.383534099Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: status
+    old_value: Approved
+    new_value: InProgress
 filed_at:
   code_sha: 47248201a2de3eba3a61d7150e93b5737fb84bda
   branch: integration
