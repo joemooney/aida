@@ -20,7 +20,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-31T06:04:28.614084370Z
-modified_at: 2026-12-31T06:55:51.418795757Z
+modified_at: 2026-12-31T07:30:54.966989727Z
 req_type: Bug
 comments:
 - id: 01a2cab5-1b4a-74b1-864f-136834e4fd49
@@ -37,6 +37,24 @@ comments:
   modified_at: 2026-12-31T06:36:38.195242338Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb02-4c77-7553-9224-03f2934f0c86
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 78bb296a7121388133af5ec5c8034516a04cc06e. The origin/main merge-base diff was empty. Reviewed git diff HEAD and both untracked scripts.
+
+    AC1: [evidence: behavioral-test] scripts/ci-merge-base.sh:13-29 checks before and after each fetch. tests/test_ci_merge_base.sh:63-74 and :86-88 passed for one fetch, swallowed first fetch and first error.
+    AC2: [evidence: behavioral-test] scripts/ci-merge-base.sh:31-33 and tests/test_ci_merge_base.sh:76-81 passed. A separate temporary fixture returned 17 and 19 with distinct stderr messages. Both codes and messages survived the pipe.
+    AC3: [evidence: behavioral-test] tests/test_ci_merge_base.sh:76-84 verifies both exit 2. The guard at .github/workflows/ci.yml:1474-1475 runs discovery before the independent checker.
+    AC4: [evidence: behavioral-test] tests/test_ci_merge_base.sh:71-97 covered second-try success, no fetch, and unrelated histories. Five independent mutations failed in the requested cases, including the missing-base success mutation in c and f separately.
+    AC5: [evidence: documentation-inspection] Reviewed ci.yml:700-715, :1216-1304 and :1482-1728 against the PR body. The portability gate reads a tree, three ratchets use pinned commits, and separated crates unshallows before reading subjects.
+
+    Probes in order. The workflow and helper use the same origin branch and the fixture checks the full SHA. GitLab step env preserved slash, dollar and Unicode examples. The local runner drops step env, so the help step falls back to origin/HEAD when unset. ci/gdma/run-upstream.py:243-254 shares the target branch selection with the shell adapter. Fetch counts 0, 1 and 2 passed. Swallowed successes, unequal failure codes and unrelated roots stayed bounded. The inventory scan flagged redirections and the usage placeholder. Rechecked using pipefail with combined output and a plain usage label. No new authority or bypass. The guard retains its refusal and the existing test still runs. No contract blocks changed. The file remote simulates the GitHub fault. A shallow PR with a visible merge base can still have missing side history, and the prescribed early return only checks the merge base.
+    Validation passed for portability, both shell fixtures, the requested Python checks with the existing binary, formatting, 63 Rust guard tests, and make check-ci-fast. The base reproduced the missing default relay binary. The local adapter tests passed after the context correction.
+  created_at: 2026-12-31T07:30:54.966989727Z
+  modified_at: 2026-12-31T07:30:54.966989727Z
+  session_id: 01a2cae18adf
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2cab3-e765-70a3-a719-bbb6497f0624
   author: joe
