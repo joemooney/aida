@@ -24,7 +24,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T04:15:36.195448396Z
-modified_at: 2026-12-31T07:58:36.030558196Z
+modified_at: 2026-12-31T08:03:03.236827115Z
 req_type: Task
 tags:
 - deferred-comment:finding-hash:30bd02b1
@@ -267,6 +267,13 @@ comments:
     I compared the old rule and the kept sentence of the other 20 lessons side by side: nothing else is lost. Links in the internal file and the 50 lessons left alone: unchanged. Gates as in the brief (sync, check-templates, link test, known sums, check-ci-fast).
   created_at: 2026-12-31T07:58:36.030558196Z
   modified_at: 2026-12-31T07:58:36.030558196Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb1f-b922-70a2-850c-e830b89d9056
+  author: joe
+  content: 'ADVISOR 2026-12-31: brief of slice 3 signed anew, sha 101557aca0a3, after every kept sentence was compared with its old rule (10 got a lost rule back; links to nine delivered memories stay). 03317816c4f0 is void. Starts when slice 2 is on main.'
+  created_at: 2026-12-31T08:03:03.236827115Z
+  modified_at: 2026-12-31T08:03:03.236827115Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
