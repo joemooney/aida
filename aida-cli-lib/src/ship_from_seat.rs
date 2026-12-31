@@ -508,6 +508,7 @@ fn post_exit_message_with_completion(
 /// seat clone is left alone. Publication stays a separate, gated step
 /// (`aida ship --from-seat`).
 // trace:TASK-2712 | ai:claude
+#[cfg(test)]
 pub(crate) fn post_exit_commit(
     main: &Path,
     tree: &Path,
@@ -2349,6 +2350,7 @@ pub(crate) fn pin_remote_branch(main: &Path, branch: &str) -> Result<Option<Remo
 
 /// [`run`] from `cwd`.
 // trace:BUG-HOME-038 | ai:claude
+#[cfg(test)]
 pub(crate) fn run_from(cwd: &Path, opts: FromSeatOptions, deps: &Deps<'_>) -> Result<()> {
     run_from_with_reconciliation(cwd, opts, deps, false, false)
 }

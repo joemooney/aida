@@ -243,6 +243,7 @@ pub(crate) fn probe_negative_linkage(
 
 /// [`probe_negative_linkage`] with explicit tuning (the test seam).
 // trace:BUG-2221 | ai:claude
+#[cfg(test)]
 pub(crate) fn probe_negative_linkage_tuned(
     project_root: &Path,
     ids: &[String],

@@ -1655,6 +1655,7 @@ pub(crate) fn ledger_order_time(
 /// file that exists but does not parse is kept: it is evidence the reader
 /// must fail closed on, and the ledger does not paper over it.
 // trace:STORY-b6b1278890774ef993d2ebc327862470-080 | ai:claude
+#[cfg(test)]
 pub(crate) fn current_verdict_body(
     start: &Path,
     key: &str,

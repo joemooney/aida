@@ -1112,6 +1112,7 @@ fn mail_age_label(secs: i64) -> String {
 /// PURE: takes the already-read messages + watermarks, so the counting scope is
 /// unit-testable without touching the filesystem or env.
 // trace:BUG-767 | ai:claude
+#[cfg(test)]
 pub(crate) fn split_mail_scopes(
     operator: &str,
     shared: &[String],

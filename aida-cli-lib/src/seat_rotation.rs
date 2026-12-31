@@ -255,6 +255,7 @@ pub(crate) struct HandoffWritten {
 
 /// Write a seat handoff note. Refuses an empty note and one over
 /// [`HANDOFF_MAX_BYTES`] (the overflow belongs in specs/comments/findings).
+#[cfg(test)]
 pub(crate) fn write_handoff(
     project_root: &Path,
     seat: &str,
@@ -331,6 +332,7 @@ impl HandoffWriter {
 
 /// [`write_handoff`], stamping who wrote it into the header and the log.
 // trace:STORY-B6B1278890774EF993D2EBC327862470-101 | ai:claude
+#[cfg(test)]
 pub(crate) fn write_handoff_by(
     project_root: &Path,
     seat: &str,

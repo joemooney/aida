@@ -561,6 +561,7 @@ pub(crate) struct LaneBuildEnv {
 /// sandbox needs absolute ones), as is the filesystem root. A refused slot is
 /// dropped silently here; [`lane_build_write_grants_from`] says why.
 // trace:TASK-2772 | ai:claude
+#[cfg(test)]
 pub(crate) fn lane_build_write_paths_from(env: &LaneBuildEnv) -> Vec<PathBuf> {
     lane_build_write_grants_from(env).0
 }

@@ -650,41 +650,6 @@ fn sanitize_for_tsv(s: &str) -> String {
     s.replace(['\t', '\n', '\r'], " ")
 }
 
-/// Replace this process with `claude --permission-mode <mode>`. When `name`
-/// is `Some(...)`, also passes `--name <n>` so the launched session is
-/// labeled in the /resume picker and terminal title. trace:TASK-31 | ai:claude
-/// STORY-42 / TASK-112: replace this process with `claude
-/// --permission-mode <mode> [--name <n>] --session-id <uuid>
-/// <initial_prompt>`. The initial prompt becomes claude's first message
-/// — pass `/aida-pickup` / `/aida-review --pr N` so the agent routes
-/// into the right skill on launch with no extra typing. `aida queue
-/// work` mints the UUID up front so it can record it in the session
-/// manifest (and a later `--resume` can find the conversation) before
-/// `exec` replaces this process. `session_id` must be a valid UUID —
-/// claude rejects anything else. trace:STORY-42, TASK-112 | ai:claude
-// trace:TASK-1594 | ai:claude
-pub fn exec_claude_with_session(
-    host_main: Option<&Path>,
-    permission_mode: Option<&str>,
-    name: Option<&str>,
-    initial_prompt: &str,
-    session_id: &str,
-    contained: bool,
-    model: Option<&str>,
-    grant_id: Option<&str>,
-) -> Result<()> {
-    exec_claude(
-        host_main,
-        permission_mode,
-        name,
-        Some(initial_prompt),
-        Some(session_id),
-        contained,
-        model,
-        grant_id,
-    )
-}
-
 /// Build the argv (after the `claude` program name) for an interactive
 /// `aida queue work` launch — `--permission-mode`, optional `--name` /
 /// `--session-id`, and a trailing positional initial prompt. Shared by
@@ -836,40 +801,6 @@ pub(crate) fn interactive_claude_program_and_args(
     os_wrapped_program_and_args(host_main, &cwd, "claude", args)
 }
 
-// trace:TASK-1594 | ai:claude
-fn exec_claude(
-    host_main: Option<&Path>,
-    permission_mode: Option<&str>,
-    name: Option<&str>,
-    initial_prompt: Option<&str>,
-    session_id: Option<&str>,
-    contained: bool,
-    model: Option<&str>,
-    grant_id: Option<&str>,
-) -> Result<()> {
-    let mut cmd = build_claude_exec_command(
-        host_main,
-        permission_mode,
-        name,
-        initial_prompt,
-        session_id,
-        contained,
-        model,
-        grant_id,
-    )?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        let err = cmd.exec();
-        anyhow::bail!("failed to exec claude: {}", err);
-    }
-    #[cfg(not(unix))]
-    {
-        let status = cmd.status().context("failed to spawn claude")?;
-        std::process::exit(status.code().unwrap_or(1));
-    }
-}
-
 // trace:STORY-994 | ai:codex
 struct TerminalTitleRestoreGuard(Option<crate::agent_registry::TerminalTitleRestore>);
 
@@ -975,6 +906,7 @@ fn run_claude_session(
 /// BUG-226: spawn `claude --resume <id>` and wait — the spawn counterpart
 /// of `exec_claude_resume` for the standalone reviewer summary path.
 /// trace:BUG-226 | ai:claude
+#[cfg(test)]
 pub fn spawn_claude_resume(
     host_main: Option<&Path>,
     id: &str,
@@ -1695,6 +1627,7 @@ pub(crate) fn build_advisor_interactive_command(
 /// returning the exit status — the only place an interactive reviewer
 /// launch plan is actually turned into a process.
 // trace:BUG-1607 | ai:claude
+#[cfg(test)]
 pub(crate) fn spawn_reviewer_launch_plan(
     plan: &ReviewerLaunchPlan,
     project_root: &std::path::Path,

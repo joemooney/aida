@@ -1220,6 +1220,7 @@ pub(crate) fn valid_handle(e: &AgentRegistryEntry) -> Option<String> {
 /// (`CLAUDE_PID` is a recorded value, so it matches even inside a
 /// PID-namespaced sandbox). `None` when nothing identifies it: a session
 /// never borrows another session's handle.
+#[cfg(test)]
 pub(crate) fn current_session_handle(
     project_root: &Path,
     native_session_id: Option<&str>,

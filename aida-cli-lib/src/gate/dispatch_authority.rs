@@ -70,22 +70,6 @@ impl DispatchRequest {
         self.requested_at
     }
 
-    pub(crate) fn principal(&self) -> &str {
-        &self.principal
-    }
-
-    pub(crate) fn requester_seat(&self) -> &str {
-        &self.requester_seat
-    }
-
-    pub(crate) fn requester_grant_id(&self) -> &str {
-        &self.requester_grant_id
-    }
-
-    pub(crate) fn matched_binding(&self) -> &[String] {
-        &self.matched_binding
-    }
-
     pub(crate) fn mandate_id(&self) -> &str {
         &self.mandate_id
     }
@@ -351,24 +335,12 @@ impl DispatchResult {
         &self.summary
     }
 
-    pub(crate) fn requested_at(&self) -> DateTime<Utc> {
-        self.requested_at
-    }
-
     pub(crate) fn requester_grant_prefix(&self) -> &str {
         &self.requester_grant_prefix
     }
 
     pub(crate) fn mandate_id(&self) -> &str {
         &self.mandate_id
-    }
-
-    pub(crate) fn worker_pid(&self) -> Option<u32> {
-        self.worker_pid
-    }
-
-    pub(crate) fn worker_start(&self) -> Option<&str> {
-        self.worker_start.as_deref()
     }
 
     pub(crate) fn claim_token(&self) -> Option<&str> {
@@ -1073,10 +1045,6 @@ pub(crate) struct AuthorizedDispatchCaller {
 impl AuthorizedDispatchCaller {
     pub(crate) fn mandate(&self) -> &Mandate {
         &self.mandate
-    }
-
-    pub(crate) fn grant_id(&self) -> &str {
-        &self.grant_id
     }
 
     /// The request record this admission authorizes. Its requester seat,

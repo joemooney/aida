@@ -206,6 +206,7 @@ pub(crate) fn done_after_push_flip(req: &mut Requirement, tip: &str) -> bool {
 /// (the Done write stays recorded locally and the push is retried, see
 /// [`propagate_store_writes`]). Callers treat an error as a warning: the code
 /// push itself already succeeded.
+#[cfg(test)]
 pub(crate) fn mark_done_after_push_in(
     storage: &Storage,
     spec: &str,

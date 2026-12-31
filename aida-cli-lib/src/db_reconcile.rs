@@ -2277,6 +2277,7 @@ pub(crate) fn note_refs_landings_with(
     complete
 }
 
+#[cfg(test)]
 pub(crate) fn auto_bump_done_to_completed(
     project_root: &std::path::Path,
     store_path: &std::path::Path,

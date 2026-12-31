@@ -1632,6 +1632,7 @@ pub(crate) fn write_human_receipt(
     write_human_receipt_policy(&dir, sha, subject, identity, solo_human, carry_eligible)
 }
 
+#[cfg(test)]
 pub(crate) fn write_human_receipt_in(
     dir: &Path,
     sha: &str,
@@ -1644,6 +1645,7 @@ pub(crate) fn write_human_receipt_in(
 /// [`write_human_receipt_in`], recording whether the approval was a
 /// solo-human self-approval.
 // trace:STORY-1655 | ai:claude
+#[cfg(test)]
 pub(crate) fn write_human_receipt_as(
     dir: &Path,
     sha: &str,
@@ -1696,6 +1698,7 @@ pub(crate) fn human_receipt_in(dir: &Path, id: &str, sha: &str) -> Option<HumanR
 }
 
 /// Does receipt `id` exist and vouch for exactly `sha`?
+#[cfg(test)]
 pub(crate) fn human_receipt_valid_in(dir: &Path, id: &str, sha: &str) -> bool {
     human_receipt_in(dir, id, sha).is_some()
 }

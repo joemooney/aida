@@ -616,7 +616,3 @@ mod tests {
         assert_eq!(counts, [2, 2, 2]);
     }
 }
-
-pub(crate) fn command() -> clap::Command {
-    FlowArgs::command().version(env!("CARGO_PKG_VERSION"))
-}

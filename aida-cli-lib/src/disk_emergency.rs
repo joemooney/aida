@@ -1788,6 +1788,7 @@ pub(crate) fn run_emergency_probed_with_dev(
 /// device — each re-checked and re-validated for freshness/terminal state at
 /// the delete site and ledgered like every other emergency delete.
 // trace:TASK-2325 | ai:claude
+#[cfg(test)]
 fn scratch_at_hard_ceiling(
     main_root: &Path,
     cfg: &EmergencyConfig,

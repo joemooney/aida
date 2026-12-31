@@ -3476,11 +3476,9 @@ fn launch_capability_digest(nonce: &str) -> String {
 }
 
 impl DetachedLaunchCapability {
+    #[cfg(test)]
     pub(crate) fn grant_id(&self) -> &str {
         &self.inner.grant_id
-    }
-    pub(crate) fn attempt(&self) -> &str {
-        &self.inner.attempt
     }
     /// Hand the capability over for its one transfer. Consumes it.
     pub(crate) fn into_transfer(self) -> DetachedLaunchTransfer {
@@ -4109,6 +4107,7 @@ pub(crate) fn cap_launch_child_expiry(id: &str, deadline: i64) -> Result<()> {
 /// all land. Fails when `pid`'s start identity cannot be read: the worker
 /// then stays unbound and is refused, never silently trusted.
 // trace:BUG-1934 | ai:claude
+#[cfg(test)]
 pub(crate) fn bind_grant_to_pid(id: &str, pid: u32) -> Result<()> {
     bind_pid_until(id, pid, None)
 }
@@ -4414,10 +4413,6 @@ pub(crate) fn ptrace_scope_finding(
         action: "set kernel.yama.ptrace_scope to 1 (`sudo sysctl kernel.yama.ptrace_scope=1`, and persist it under /etc/sysctl.d/)".into(),
         safe_heal: false,
     })
-}
-
-pub(crate) fn grant_id(grant: &SeatGrant) -> &str {
-    &grant.id
 }
 
 // trace:STORY-1473 | ai:claude

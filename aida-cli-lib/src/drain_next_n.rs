@@ -116,6 +116,7 @@ pub(crate) fn parse_next_count(raw: &str) -> Result<usize> {
 /// whose `BlockedBy` prerequisite is not Completed. The candidates are
 /// re-read from storage on every call, so a blocker shelved by the previous
 /// member is seen by the very next pick.
+#[cfg(test)]
 #[allow(clippy::type_complexity)]
 pub(crate) fn resolve_next_n_head(
     storage: &Storage,

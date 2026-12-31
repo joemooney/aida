@@ -361,6 +361,7 @@ pub(crate) fn green_main_state(sha: &str, ci: Result<crate::forge::CommitCi>) ->
 /// turns refusals into warnings; it never makes a worktree build promote
 /// unless that worktree is on `integration`.
 // trace:STORY-2737 | ai:claude
+#[cfg(test)]
 pub(crate) fn plan_promotion(
     state: &CheckoutState,
     no_promote: bool,
@@ -1396,6 +1397,7 @@ pub(crate) fn sccache_server_status_in(
     (is_running, missing_tmpdir)
 }
 
+#[cfg(test)]
 pub(crate) fn sccache_missing_tmpdir_in(
     proc_dir: &Path,
     pids_env: Option<&str>,

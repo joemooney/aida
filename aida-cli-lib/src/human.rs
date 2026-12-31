@@ -180,6 +180,7 @@ pub(crate) fn latest_review_comment_verdict(
 /// cannot clear a blocker. File times remain filesystem mtimes (BUG-1681 owns
 /// switching to recorded_at); a gate-ledger record's time is its order time.
 // trace:BUG-1672 | ai:codex
+#[cfg(test)]
 pub(crate) fn spec_review_approved(
     project_root: &std::path::Path,
     req: &aida_core::Requirement,

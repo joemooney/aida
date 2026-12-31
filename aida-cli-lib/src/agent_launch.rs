@@ -5249,6 +5249,7 @@ fn agent_launch_lease_is_active(project_root: &std::path::Path, lease: &SessionL
     )
 }
 
+#[cfg(test)]
 pub(crate) fn prepare_agent_launch(
     project_root: &std::path::Path,
     role: Option<String>,
@@ -6257,19 +6258,6 @@ fn prepare_agent_launch_dry_at(
     Ok(plan)
 }
 
-/// BUG-408: shared `--show-context` preview for both the foreground and `--bg`
-/// launch paths. Builds a dry plan, renders the launch-context snapshot, and
-/// prints a preview banner + the body. No session is started, no worktree or
-/// lease is created, and the spec status is untouched. trace:BUG-408 | ai:claude
-pub(crate) fn print_dry_launch_context(
-    project_root: &std::path::Path,
-    role: Option<String>,
-    spec: Option<String>,
-    config: &AgentLaunchConfig,
-    name: Option<String>,
-) -> Result<()> {
-    preview_context(project_root, role, spec, config, name, None, true).map(drop)
-}
 // trace:BUG-2168 | ai:codex
 fn preview_context(
     project_root: &std::path::Path,

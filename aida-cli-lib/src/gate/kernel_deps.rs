@@ -1126,6 +1126,7 @@ pub(crate) mod review_blocking {
 
     /// Use the existing structured finding format, retaining the finding evidence.
     /// Explicit classification is supplied by the reviewer, never guessed from prose.
+    #[cfg(test)]
     pub(crate) fn apply(root: &Path, findings: &[String]) -> Result<Vec<String>> {
         Ok(apply_policy(&effective(root), findings, &[]))
     }

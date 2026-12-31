@@ -55,10 +55,6 @@ impl DefaultBranchRefs {
             .cloned()
             .collect()
     }
-
-    pub(crate) fn is_empty(&self) -> bool {
-        self.remote.is_none() && self.local.is_none()
-    }
 }
 
 /// What the default branch says about one spec.

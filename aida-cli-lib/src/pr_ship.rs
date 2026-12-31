@@ -653,6 +653,7 @@ pub fn squash_subject_with_spec_ids(subject: &str, ids: &[String]) -> String {
 /// subject base, then fall back to the branch-head commit subject when the PR
 /// title is empty.
 // trace:TASK-142 | ai:codex
+#[cfg(test)]
 pub fn derive_squash_subject(
     pr_title: &str,
     branch: &str,
@@ -672,6 +673,7 @@ pub fn derive_squash_subject(
 /// SLICE-1 cannot acquire completion authority. Remove unresolved IDs even
 /// when they already appear in a title trailer.
 // trace:TASK-1600 | ai:codex
+#[cfg(test)]
 pub(crate) fn derive_squash_subject_resolving(
     pr_title: &str,
     branch: &str,
@@ -1190,6 +1192,7 @@ pub const DRY_RUN_PIN_PLACEHOLDER: &str = "<approved-head-sha>";
 /// familiar CLI equivalent plus an explicit abbreviation note.
 /// `None` = no forge command (pure git).
 // trace:TASK-1582 | ai:antigravity
+#[cfg(test)]
 pub fn dry_run_merge_cmd(forge: crate::forge::ForgeKind, delete_branch: bool) -> Option<String> {
     dry_run_merge_cmd_for_method(forge, crate::forge::MergeMethod::Squash, delete_branch)
 }
@@ -1300,6 +1303,7 @@ pub fn step5_no_lease_messages(ship_branch: &str) -> (String, String) {
 /// order, prefixed by an arrow. Pure so the contract-visible output is
 /// pinned by tests — drift here is what makes the CLI feel inconsistent
 /// (mirrors `pr_rebase::manual_recipe`).
+#[cfg(test)]
 pub fn format_dry_run_plan(
     opts: &PrShipOptions,
     steps: &[ShipStep],

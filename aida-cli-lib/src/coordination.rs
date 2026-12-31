@@ -1354,6 +1354,7 @@ pub(crate) fn acquire_claim(
 }
 
 // trace:BUG-2188 | ai:codex
+#[cfg(test)]
 pub(crate) fn acquire_claim_receipted(
     store_root: &Path,
     scope: &str,

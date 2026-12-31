@@ -191,18 +191,6 @@ impl EventBody {
     pub(crate) fn is_hold_transition(&self) -> bool {
         matches!(self, Self::Hold { .. } | Self::HoldRelease { .. })
     }
-
-    /// Any event of the hold family.
-    pub(crate) fn is_hold_family(&self) -> bool {
-        matches!(
-            self,
-            Self::Hold { .. }
-                | Self::HoldRelease { .. }
-                | Self::ReleaseAuthorized { .. }
-                | Self::ReleaseWithdrawn { .. }
-                | Self::LabelSync { .. }
-        )
-    }
 }
 
 /// One legacy file preserved in a `legacy-imported` event.

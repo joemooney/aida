@@ -3701,6 +3701,7 @@ fn challenger_now() -> Instant {
     Instant::now()
 }
 
+#[cfg(test)]
 fn review_batches(
     call: &RunnerCall<'_>,
     second_finder: Option<&RunnerCall<'_>>,

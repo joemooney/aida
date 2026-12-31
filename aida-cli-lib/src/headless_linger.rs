@@ -151,6 +151,7 @@ pub(crate) struct LingerWait {
 /// Wait for `child`, whose stream-json output goes to `log_path`. Once the
 /// final result is logged, the child gets `grace` to exit; past it, its
 /// whole process tree is SIGTERMed, then SIGKILLed.
+#[cfg(test)]
 #[cfg(unix)]
 pub(crate) fn wait_reaping_after_result(
     child: &mut Child,

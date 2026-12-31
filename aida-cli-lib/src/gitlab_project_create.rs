@@ -444,6 +444,7 @@ pub(crate) fn configure_git_remote_credentials(
 /// username prompt.
 // trace:BUG-1972 | ai:claude
 // trace:BUG-2004 trace:BUG-2119 | ai:antigravity
+#[cfg(test)]
 pub(crate) fn ls_remote_probe(dir: &Path, remote: &str) -> Command {
     ls_remote_probe_with_url(dir, remote, None)
 }

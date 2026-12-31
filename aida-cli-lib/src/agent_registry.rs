@@ -1324,6 +1324,7 @@ pub(crate) fn adopt_bg_session_identity(
 /// distinct entry even when cwd/spec match.
 // trace:STORY-432 | ai:codex
 // why: command-dispatch fn whose params mirror distinct CLI flags; bundling into a struct adds indirection without clarifying the call sites.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn register_spawned_agent(
     project_root: &Path,
@@ -2715,17 +2716,6 @@ pub(crate) fn write_entry(project_root: &Path, entry: &AgentRegistryEntry) -> Re
     // bounded common-root lock. Readers still see atomic record replacement.
     // trace:STORY-1843 | ai:codex
     let _lock = crate::agent_handle::lock_namespace(project_root)?;
-    write_entry_locked(project_root, entry)
-}
-
-/// [`write_entry`] with an explicit namespace-lock wait budget.
-// trace:BUG-b6b1278890774ef993d2ebc327862470-030 | ai:claude
-pub(crate) fn write_entry_within(
-    project_root: &Path,
-    entry: &AgentRegistryEntry,
-    budget: std::time::Duration,
-) -> Result<()> {
-    let _lock = crate::agent_handle::lock_namespace_within(project_root, budget)?;
     write_entry_locked(project_root, entry)
 }
 

@@ -2791,6 +2791,7 @@ pub(crate) fn verified_review_sha(
 /// convention — that nothing the call does can escape it. `handle_review_record`
 /// is the only caller that resolves `project_root` from the environment.
 // trace:BUG-1536 | ai:claude
+#[cfg(test)]
 pub(crate) fn handle_review_record_at(
     project_root: std::path::PathBuf,
     spec: &str,
@@ -2952,6 +2953,7 @@ pub(crate) fn handle_review_record_fixture_at(
 }
 
 // trace:BUG-2517 | ai:codex
+#[cfg(test)]
 pub(crate) fn handle_review_record_with_head_at(
     project_root: std::path::PathBuf,
     spec: &str,
@@ -2983,6 +2985,7 @@ pub(crate) fn handle_review_record_with_head_at(
 
 // The context is constructed only by the parent holding the launch receipt;
 // child JSON never supplies authority. trace:BUG-2564 | ai:codex
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn handle_review_record_context_at(
     project_root: std::path::PathBuf,

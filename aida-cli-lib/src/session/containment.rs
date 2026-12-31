@@ -1436,6 +1436,7 @@ pub(crate) fn managed_settings_json(allowed_hosts: &[String]) -> String {
 /// session's worktree and every contained edit was denied. Empty roots → no
 /// allow rule → every edit denied (fails closed).
 // trace:BUG-1928 | ai:claude
+#[cfg(test)]
 pub(crate) fn contained_settings_json(
     allowed_hosts: &[String],
     managed_domains_only: bool,
@@ -1450,6 +1451,7 @@ pub(crate) fn contained_settings_json(
 /// pointer in `denyWrite`. The Edit/Write tool boundary stays at
 /// `write_roots`. The key is omitted when no path can be expressed.
 // trace:BUG-1929 | ai:claude
+#[cfg(test)]
 pub(crate) fn contained_settings_json_with_store(
     allowed_hosts: &[String],
     managed_domains_only: bool,

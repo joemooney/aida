@@ -701,10 +701,6 @@ pub(crate) fn display_status(req: &DispatchRequest, res: &DispatchResult) -> Str
     }
 }
 
-pub(crate) fn format_list_text(pairs: &[(DispatchRequest, DispatchResult)]) -> String {
-    format_inventory_list_text(pairs, &[])
-}
-
 pub(crate) fn format_inventory_list_text(
     pairs: &[(DispatchRequest, DispatchResult)],
     fences: &[RecoveryFenceEntry],
@@ -742,6 +738,7 @@ pub(crate) fn format_inventory_list_text(
     out
 }
 
+#[cfg(test)]
 pub(crate) fn list_json(pairs: &[(DispatchRequest, DispatchResult)]) -> serde_json::Value {
     inventory_list_json(pairs, &[])
 }

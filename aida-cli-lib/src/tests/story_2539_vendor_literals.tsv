@@ -462,7 +462,6 @@ aida-cli-lib/src/session/headless.rs|build_coordinator_headless_command_inner|ty
 aida-cli-lib/src/session/headless.rs|build_coordinator_headless_command|typed:Claude	2
 aida-cli-lib/src/session/headless.rs|build_coordinator_headless_command|typed:HeadlessVendor	3
 aida-cli-lib/src/session/headless.rs|build_exec_vendor_headless_command_for|typed:HeadlessVendor	1
-aida-cli-lib/src/session/headless.rs|build_exec_vendor_headless_command|typed:HeadlessVendor	1
 aida-cli-lib/src/session/containment.rs|child_containment_preflight|typed:HeadlessVendor	1
 aida-cli-lib/src/session/list.rs|claude_entries_for_cwd|literal:claude	1
 aida-cli-lib/src/session/containment.rs|claude_program_and_args|literal:claude	1
@@ -608,7 +607,6 @@ aida-cli-lib/src/session/headless.rs|spawn_vendor_headless_resume_granted|typed:
 aida-cli-lib/src/session/headless.rs|spawn_vendor_headless_resume_granted|typed:HeadlessVendor	4
 aida-cli-lib/src/session/headless.rs|spawn_vendor_headless_with_seat_granted|typed:HeadlessVendor	1
 aida-cli-lib/src/session/headless.rs|spawn_vendor_headless_with_seat|typed:HeadlessVendor	1
-aida-cli-lib/src/session/headless.rs|spawn_vendor_headless|typed:HeadlessVendor	1
 aida-cli-lib/src/session/headless.rs|vendor_can_resume|typed:HeadlessVendor	1
 aida-cli-lib/src/session/containment.rs|vendor_containment_posture|typed:Agy	1
 aida-cli-lib/src/session/containment.rs|vendor_containment_posture|typed:Claude	1

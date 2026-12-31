@@ -758,6 +758,7 @@ pub(crate) fn drive_includes_supervised(drive: bool, include: bool, exclude: boo
 /// choose a different human check. `include_supervised` / `exclude_supervised`
 /// are the raw CLI flags; [`drive_includes_supervised`] decides the default.
 // trace:STORY-1889 | ai:claude
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn start_as_human(
     dir: &Path,
