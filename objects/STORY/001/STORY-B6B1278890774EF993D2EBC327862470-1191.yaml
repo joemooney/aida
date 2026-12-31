@@ -31,7 +31,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-28T07:39:52.708451941Z
-modified_at: 2026-12-31T10:55:41.058018771Z
+modified_at: 2026-12-31T10:55:58.493958052Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:017a6026
@@ -408,6 +408,11 @@ history:
   - field_name: status
     old_value: Done
     new_value: Approved
+- id: 01a2cbbe-4bd1-7582-ab3d-ff59068c6a06
+  author: joe
+  timestamp: 2026-12-31T10:56:15.825892250Z
+  session_id: 01a2cbb904af
+  changes: []
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
@@ -419,3 +424,16 @@ filed_at:
 implementation_info:
   implemented: false
   reopened_at_sha: 32e144763cd6699c39f7f4b6584f95fab242ebc5
+failure_reason:
+  phase: reviewer
+  phase_index: 3
+  kind: verdict:request-changes
+  detail: |-
+    Round 2, PR 6818 at 8da7f94f953a89a2316c902b1e7eddc66728e05d. Request changes for STORY-4652 and its completion markers. Reviewed the full landed diff for 3d32f24be5bd79875091131a3e21f580192ee2d1 against main 407d772fd8afcfc9ed2cec9a910d9ca7bbee6e62 and checked attribution against merge base a079b43f41f7021cad6d96264f5271043afa86e3. The head is five commits behind. Neither finding depends on the intervening history or queue test edits. CI pending at review time. Fast gates and compile were running and merge-hold-gate awaited clearance. Source review and author test evidence only.
+    PASS TASK-4424. The shared DEV list drives both checks. The scan_dir fixture requires file, line and name for both requested forms, and the five landed declarations match the allow-list. The author reports both fault checks and fast gates passed.
+    PASS BUG-3159. Exact child processes isolate the two forge origins and local-path control. Numeric and explicit aliases use the registered queue policy comparison, and the local case pins all four plain-write fields. The author reports both forge mutations failed. This fix changes tests only.
+    PASS BUG-3048. The ownership loop resolves the fallback chain across event JSON, digest and flow. Repeated rows for one ID keep their label. The older-cache and deleted-holder fixtures check one current read per distinct ID and one collision scan. The loop uses in-memory rows and performs no cache refresh.
+    PARTIAL STORY-4652. The ordinary route, standalone failure suppression, step cap, intervening local success, watched-name change, separator, combined warnings and paused listings match the reviewed fixtures and advisor ruling. A failure attached to an existing interval mark is acknowledged without starting a pause. The title and head subject claim completion. STORY-4652 is Done, so the advisor should return it to In Progress before any partial Refs landing under BUG-2696.
+  recovery_hint: address the review findings, move STORY-4652 back to In Progress, and clear the PR hold only after approval
+  shelved_by: advisor
+  shelved_at: 2026-12-31T10:55:58.493958052Z
