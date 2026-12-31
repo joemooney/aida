@@ -6,3 +6,5 @@ last_by:
   vendor: claude
 result: done
 note: dell1 5 lanes, dell2 2, all alive; imac no lane
+due_since: 2026-12-31T07:34:13.651463701Z
+due_reason: every 1h
