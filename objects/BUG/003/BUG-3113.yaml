@@ -43,7 +43,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T02:41:41.155559813Z
-modified_at: 2026-12-31T00:14:29.167152603Z
+modified_at: 2026-12-31T01:28:31.363284856Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:1670eb81
@@ -562,6 +562,19 @@ comments:
     Push once; a confirming review follows and does not count as a round.
   created_at: 2026-12-31T00:14:27.064499985Z
   modified_at: 2026-12-31T00:14:27.064499985Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2c9b6-8658-75c1-95bd-0fc40e2c1baf
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-30 on the second red full CI of PR 6767 (66660406): `bug_3124_replaced_leaves_outside_ignore_file` in aida-cli/tests/bug_3124.rs, which came to main with PR 6782 at 17:40.
+    CAUSE: two right changes meet. That test wants no word about `.gitignore` when it is a link to a file outside; this change now says in one line that the link is not written and the rule has no effect. The line is right: git does not read a `.gitignore` that is a link.
+    REPAIR: merge main into the branch, then ONE commit, test only: in that helper the case of the link expects exactly this one line, once, and no other word about `.gitignore`; the case of a real file stays "no word". The contents of the outside file and the link itself are checked as today.
+    Search main for other tests that say "no word about .gitignore" or count the lines of `init`, `scaffold` or `doctor`: those that landed since this branch last merged main (6773, 6787, 6752, 6782, 6784) at least; run them all on the merged tree (`cargo test -p aida-cli --test bug_3124`, and the library's scaffold, init and doctor tests).
+    NOT here, a comment on the spec for later: the line's advice "add ... to it by hand" does not help with a link; it should say that git does not read a linked `.gitignore` and that it has to be a real file.
+    A confirming review follows and does not count as a round.
+  created_at: 2026-12-31T01:28:31.363284856Z
+  modified_at: 2026-12-31T01:28:31.363284856Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
