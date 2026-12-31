@@ -1,4 +1,11 @@
 - user_id: role:implementer
+  requirement_id: 01a2cbba-5afe-75c3-adf1-c2fb594ec36d
+  position: -2704000
+  added_by: role:implementer
+  note: 'PR 6839: review of e9b0d9d6: the look before a pass can record a carried-over approval from a remembered base, and the idle test checks its limit in one pass only'
+  added_at: 2026-12-31T20:43:19.268885748Z
+  for_role: implementer
+- user_id: role:implementer
   requirement_id: 01a2c897-8951-7ff1-bf0a-8c9c34c430d8
   position: -2703000
   added_by: role:implementer
@@ -25,13 +32,6 @@
   added_by: role:implementer
   note: 'PR 6764: second review: the search reads old files past the guard, misses escaped heads, hides listing errors, and its proof counts keys, not files'
   added_at: 2026-12-31T14:22:31.790409072Z
-  for_role: implementer
-- user_id: role:implementer
-  requirement_id: 01a2cbba-5afe-75c3-adf1-c2fb594ec36d
-  position: -2698000
-  added_by: role:implementer
-  note: 'PR 6825: first review: a refused branch update is written again for ever, a failed readiness is not stored, the line of a stopped pass loses its counts'
-  added_at: 2026-12-31T13:37:00.141950416Z
   for_role: implementer
 - user_id: role:implementer
   requirement_id: 01a2c80e-646b-73d1-ba97-79bea0afa7dd
