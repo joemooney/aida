@@ -36,7 +36,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:24:45.729008235Z
-modified_at: 2026-12-31T07:58:31.174553470Z
+modified_at: 2026-12-31T07:58:38.273625763Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:56b7a3fd
@@ -202,6 +202,26 @@ comments:
   content: 'Advisor ruling: PR 6814: advisor rulings 3141-r2 and r2b (on the spec), brief e716a0fdb3d5'
   created_at: 2026-12-31T07:58:31.028226696Z
   modified_at: 2026-12-31T07:58:31.028226696Z
+  session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cb1b-ab60-7b03-9d6c-ea2f9e4e4f1c
+  author: joe
+  content: |-
+    REVIEW FINDINGS TO ADDRESS (BUG-3141):
+    Verdict: CHANGES REQUESTED
+    Reviewed commit: 28788e05b670
+    Recorded: 2026-12-31T07:03:32.481956827+00:00
+    Findings:
+    1. BUG-3141.ac71f62a says “A line of the user that ignores such a file by name stays in force.” Append the bare line review-rules.toml to the old scaffold in tests/bug_3141.rs:11–24. Git matches that basename at every depth. On main 78bb296a, gitignore_entries.rs:376 only advises and the file stays ignored. At the PR head shared_entries in gitignore_entries.rs:18–32 requires the .aida/ prefix, so reinit appends !.aida/review-rules.toml after the user's rule and Git now admits it. Respect bare names as well as qualified names and test both with git check-ignore.
+    2. Repeat init now fails on an already complete read-only .gitignore. Use an ordinary unprivileged user, an initialized project with all three exceptions and mode 0444 on the single-link .gitignore. Main 78bb296a init_cmd.rs:3553,4733 calls the read-only hint_missing_rule and returns success. The PR's gitignore_entries.rs:421–425 requests append permission before checking for missing entries, producing EACCES propagated by init_cmd.rs:3552,4732. Read first, acquire write access only when needed and revalidate the opened file. Cover the no-op with a read-only fixture.
+    3. BUG-3141.ac71f62a says “A project that already has the rule gets the missing lines at the next `aida init`”. In an initialized project with the .aida/* and !.aida/config.toml pair from tests/bug_3113.rs:11, all three lines are missing. The new scaffolded predicate at gitignore_entries.rs:430–434 excludes this pair, leaving the bytes and output unchanged. Main 78bb296a also leaves it unchanged. Reconcile the old bug_3113_reinit expectation with the new requirement or establish an explicit scope exception for that rule.
+    4. BUG-3141.ac71f62a says “A project that already has the rule gets the missing lines at the next `aida init`, once, behind its own lines”. Add the comment # keep .aida/regen-check-map.toml to the old scaffold. Git ignores the comment, but the new suffix test at gitignore_entries.rs:25–31 treats it as an existing exception. The file remains ignored after init, as on main 78bb296a. Exclude comments and unrelated path suffixes from the match and add a regression case.
+    5. Partial completion. The PR title and the sole subject at 28788e05 both end in (BUG-3141) with ac71f62a unmet. Fix the upgrade before completing it or change both to (Refs BUG-3141).
+    6. Advisor follow-up for partial publication. aida show BUG-3141 reports Done from the current push. If the partial slice lands, set it back to in-progress first to avoid BUG-2696 completion on Refs.
+    7. BUG-3141.acb285a1 has direct tree evidence but no repository regression test in this diff. The new fixtures create independent repositories. Add a check of the actual repository's three exceptions and absence of the tracked web-sessions.sqlite3 so a future reintroduction fails.
+    Contract: produce at least one commit, or punt explicitly naming the finding you dispute; never pass through silently with no changes.
+  created_at: 2026-12-31T07:58:37.920535549Z
+  modified_at: 2026-12-31T07:58:37.920535549Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
 history:
