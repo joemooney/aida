@@ -1,0 +1,36 @@
+id: 01a2cb10-1a92-79b2-a579-be35d6566491
+spec_id: STORY-dba5aefa4a8f4b11ae8f4609ac7dd19a-889
+title: 'Review PR-6817: [AI:codex] docs(templates): the first half of the workflow lessons is sorted (Refs TASK-4434)'
+description: |
+  Auto-filed by `aida pr auto-queue-review` (typically from /aida-pr) (session `01a2caa1`) for branch `task-4434-first-half`.
+
+  - PR: <https://github.com/joemooney/aida/pull/6817>
+  - Branch: `task-4434-first-half` → `main`
+
+  ## Slice of (Refs only — not completed by this PR)
+
+  Commit subjects carry `(Refs SPEC-ID)`: this PR is one slice of a spec that a later PR completes. Review this slice against that spec's acceptance criteria.
+
+  - TASK-4434
+
+  ## Acceptance
+
+  - Generate a structured review prompt with `aida review prompt --pr 6817` and verify each spec's acceptance criteria.
+  - Approve and merge, or request changes by spec id.
+  - Mark this story `completed` once the PR is merged.
+status: Draft
+priority: Medium
+owner: ''
+feature: Uncategorized
+created_at: 2026-12-31T07:45:59.954740185Z
+modified_at: 2026-12-31T07:45:59.954740185Z
+req_type: Story
+tags:
+- review-entry
+filed_at:
+  code_sha: 78bb296a7121388133af5ec5c8034516a04cc06e
+  branch: main
+  dirty: false
+  aida_version: 0.17.0
+  aida_build_sha: 78bb296a712
+  session: 01a2caa13ab2
