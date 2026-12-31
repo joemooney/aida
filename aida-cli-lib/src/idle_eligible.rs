@@ -314,7 +314,17 @@ pub(crate) fn collect(
     snapshot: Option<crate::status_prs::OpenPrSnapshot>,
     now: DateTime<Utc>,
 ) -> Vec<IdleEligibleItem> {
-    collect_with(project, snapshot, now, &forge_ancestry)
+    let root = crate::main_worktree_root_from(project);
+    collect_at(&root, snapshot, now)
+}
+
+// trace:BUG-3108 | ai:codex
+pub(crate) fn collect_at(
+    root: &Path,
+    snapshot: Option<crate::status_prs::OpenPrSnapshot>,
+    now: DateTime<Utc>,
+) -> Vec<IdleEligibleItem> {
+    collect_with(root, snapshot, now, &forge_ancestry)
 }
 /// `collect` with injected ancestry evidence (consulted only on refresh).
 fn collect_with(
@@ -324,7 +334,7 @@ fn collect_with(
     ancestry: &dyn Fn(&Path, &str, &str) -> Ancestry,
 ) -> Vec<IdleEligibleItem> {
     use fs2::FileExt;
-    let root = crate::main_worktree_root_from(project);
+    let root = project.to_owned();
     let path = root.join(".aida/idle-eligible.json");
     let read = || {
         std::fs::read(&path)

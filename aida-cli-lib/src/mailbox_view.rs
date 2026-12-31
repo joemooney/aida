@@ -552,6 +552,18 @@ fn snapshot_view(
     query: &Query,
     limits: &ReadLimits,
 ) -> (Option<(MailboxContext, LogicalSnapshot)>, OwnMail) {
+    snapshot_view_with_list(project_root, store_root, audience, query, limits, None)
+}
+
+// trace:BUG-3108 | ai:codex
+pub(crate) fn snapshot_view_with_list(
+    project_root: &Path,
+    store_root: &Path,
+    audience: &ResolvedAudience,
+    query: &Query,
+    limits: &ReadLimits,
+    list: Option<aida_core::mailbox_logical::WorktreeList>,
+) -> (Option<(MailboxContext, LogicalSnapshot)>, OwnMail) {
     // A verified seat clone reads the primary's mailbox, where its sends and
     // the replies to them land. trace:BUG-B6B1278890774EF993D2EBC327862470-031 | ai:claude
     let home = crate::mailbox_store::mailbox_home(project_root);
@@ -576,6 +588,7 @@ fn snapshot_view(
             )
         }
     };
+    let ctx = ctx.with_worktrees(list);
     let snapshot = logical_snapshot(&ctx, audience, query, limits);
     let coverage = if snapshot.complete() {
         Coverage::Complete

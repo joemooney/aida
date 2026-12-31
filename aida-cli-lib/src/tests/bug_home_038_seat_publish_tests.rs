@@ -8761,13 +8761,27 @@ fn bug_3151_no_gate_in_lane_text() {
 
 #[test]
 fn bug_3151_publication() {
+    if !crate::test_env::run_path_isolated_test() {
+        bug_3151_publishes(&[("github", "gh"), ("gitlab", "glab")], false);
+    }
+}
+
+// A draft for work the host committed: the notice of BUG-3109 stands outside
+// the lane's marks, so later rounds neither drop nor repeat it, and the change
+// stays a draft.
+// trace:BUG-3151 | ai:claude
+#[test]
+fn bug_3151_keeps_the_draft_notice() {
+    if !crate::test_env::run_path_isolated_test() {
+        bug_3151_publishes(&[("github", "gh")], true);
+    }
+}
+
+fn bug_3151_publishes(forges: &[(&str, &str)], host_committed: bool) {
     use crate::forge::{fake::RecordingForge, ChangeLookup, ChangeRef};
     use crate::ship_from_seat::{run_from, Deps, HOST_RECONCILE_SUBJECT};
     use std::fs;
-    if crate::test_env::run_path_isolated_test() {
-        return;
-    }
-    for (provider, cli) in [("github", "gh"), ("gitlab", "glab")] {
+    for (provider, cli) in forges {
         let fx = fixture();
         let root = &fx.root;
         let _path = crate::test_env::EnvVarGuard::prepend_path(root);
@@ -8826,14 +8840,27 @@ esac
             },
         };
         let publish = || {
+            let head = git_ok(&clone, &["rev-parse", "HEAD"]);
+            if host_committed {
+                let dir = crate::lane_job::results_dir(&fx.main, "host-commits");
+                fs::create_dir_all(&dir).unwrap();
+                fs::write(dir.join(&head), "").unwrap();
+            }
             fs::write(&order, "").unwrap();
-            fs::write(root.join("head"), git_ok(&clone, &["rev-parse", "HEAD"])).unwrap();
+            fs::write(root.join("head"), head).unwrap();
             run_from(&fx.main, opts(&clone, false, false), &deps).unwrap();
             fs::read_to_string(&order).unwrap()
         };
         assert_eq!(publish(), "after\n");
-        let first = forge.opened.lock().unwrap()[0].body.clone();
-        assert!(first.starts_with("<!-- aida-lane-text sha="));
+        let opened = forge.opened.lock().unwrap()[0].clone();
+        assert_eq!(opened.draft, host_committed);
+        let first = opened.body;
+        let notice = "The lane did not say that the work is finished. Check it before you mark this ready.\n\n<!-- aida-lane-text sha=";
+        if host_committed {
+            assert!(first.contains(notice), "{first}");
+        } else {
+            assert!(first.starts_with("<!-- aida-lane-text sha="));
+        }
         assert!(first.contains("<!-- /aida-lane-text -->\n\nPublished from seat"));
         let file = root.join("body");
         let mut expected = crate::forge::fast_gate_body(&format!("Note\n{first}"), "old", "pass");
@@ -8869,6 +8896,11 @@ esac
                 assert_eq!(publish(), "after\n");
             }
             assert_eq!(fs::read_to_string(&file).unwrap(), expected);
+            assert_eq!(
+                expected.matches(notice).count(),
+                usize::from(host_committed)
+            );
         }
+        assert!(forge.readied.lock().unwrap().is_empty());
     }
 }
