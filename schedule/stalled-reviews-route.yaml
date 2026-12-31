@@ -1,14 +1,8 @@
 job: stalled-reviews-route
-last_run: 2026-12-31T12:23:37.490944690Z
+last_run: 2026-12-31T12:56:58.317231655Z
 last_by:
   seat: advisor
   session: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   vendor: claude
 result: done
-note: 6814 parked after round 4
-due_since: 2026-12-31T12:41:14.643224941Z
-due_reason: on CronJobFailed:stalled-reviews
-due_failure:
-  trip_id: stalled-reviews@2026-12-31T12:34:21.760188235Z
-  job: stalled-reviews
-  error: 'exit 1: '
+note: 6799 back to draft, 6824 in CI
