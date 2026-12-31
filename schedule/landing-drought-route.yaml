@@ -6,3 +6,9 @@ last_by:
   vendor: claude
 result: done
 note: '01:2x: landed 00:51 and 01:21, next in CI; only the known old session; rotation planned before 10:00'
+due_since: 2026-12-31T08:36:09.621266300Z
+due_reason: on CronJobFailed:landing-drought
+due_failure:
+  trip_id: landing-drought@2026-12-31T08:33:54.521393359Z
+  job: landing-drought
+  error: 'exit 1: '
