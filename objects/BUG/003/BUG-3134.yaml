@@ -23,7 +23,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:09:24.070360744Z
-modified_at: 2026-12-31T15:45:28.591178411Z
+modified_at: 2026-12-31T17:32:43.631396546Z
 req_type: Bug
 comments:
 - id: 01a2c7ff-3b82-7782-a03d-4243e7b643e8
@@ -54,6 +54,24 @@ comments:
   modified_at: 2026-12-31T07:21:32.035912341Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd29-467d-7ac3-9d77-a21aa7ab3d84
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD: 2d9c100c71f6bbedb5d006f3946ca1aa0da9c298 and all pending native-seat changes, including both new files. The merge-base diff is empty before host publication.
+
+    AC1: [evidence: behavioral-test] PASS. tracked_local_files.rs:56-123 and bug_3134.rs:111-174,302-331 exercise the two rule sets, forced tracking, 41 names and the checkout inventory.
+    AC2: [evidence: behavioral-test] PASS. tracked_local_files.rs:115 and bug_3134.rs:111-157 cover a user exception with and without the blanket rule.
+    AC3: [evidence: behavioral-test] PASS. tracked_local_files.rs:126-164 and bug_3134.rs:190-270 exercise literal pathspecs, quotes, a second index, nested project, line ends and invalid UTF-8.
+    AC4: [evidence: behavioral-test] PASS. bug_3134.rs:111-157,190-270 verify unchanged bytes and removal from the report after the command. Full and focused routing in doctor_cmd.rs:908,1679. Broken index and timeout give one finding in bug_3134.rs:333-372.
+    Link wording: [evidence: behavioral-test] PASS. gitignore_entries.rs:359, bug_3134.rs:274 and bug_3113.rs:349 exercise the link and other diagnostics. All 12 bug_3124 cases passed.
+    Manual: [evidence: documentation-inspection] PASS. 07-project-setup.md:64 scopes the newline marker to displayed whole-file comparisons and describes the template exception.
+
+    I checked category spelling and dispatch, byte records and escaping, empty and multiple results, a blanket exclude, wildcard neighbors and the linked checkout. The first test run exposed the escaped apostrophe expectation. I corrected it and isolated the newline fixture. The first fault run showed that plain pathspecs kept both neighbors on this Git. I added explicit literal-form assertions. The final eight switches all triggered the expected failures. The clean rerun passed all ten CLI cases, 535 library tests and 63 guards. Portability, 37 Python tests and rustfmt passed. The check has no heal or new authority. Scratch Git uses the existing starter and disables templates, hooks and global exclusions. The host still owns the post-commit fast gate, merge check and push.
+  created_at: 2026-12-31T17:32:43.631396546Z
+  modified_at: 2026-12-31T17:32:43.631396546Z
+  session_id: 01a2ccc65afa
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c74a-4fc9-7ff2-a9d0-66b09d6b51e8
   author: joe

@@ -25,7 +25,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T18:50:21.743107890Z
-modified_at: 2026-12-31T15:16:04.491344658Z
+modified_at: 2026-12-31T17:34:11.809316992Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:01b09856
@@ -953,6 +953,21 @@ comments:
   modified_at: 2026-12-31T15:12:00.948805270Z
   session_id: 01a2a697-42f2-7490-8cc0-51da90ead282
   harness_version: 2.1.358 (Claude Code)
+- id: 01a2cd2a-9e27-7df0-8c8d-429823058410
+  author: dirtlab
+  content: |-
+    ## Implementer self-review
+    Reviewed HEAD 52c820776668e28cad628abe64a5a05fbc0d8460 and the pending native changes against merge base 7d8f9a69. Reviewed both diffs and checked for untracked additions. Scope is slice 5 send only.
+    AC1 [evidence: documentation-inspection] The signed sketch and round 2 ruling specify shared send, reply routing, the full guard and event behavior.
+    AC2 [evidence: configuration-validation] The gate dependency check reported zero additions. All 63 guard tests and 53 fast checks passed. The store writer inventory keeps the imported send path blocked for cutover.
+    AC3 [evidence: behavioral-test] mailbox_engine.rs lines 293 and 334 order the missing-target check before reconciliation and use full history with visibility checked at disclosure. events.rs line 1390 checks the event handle. mcp.rs lines 1270 and 3011 preserve typed errors. mcp_tests.rs lines 6653, 6677, 6711, 6837 and 6881 cover all six isolated faults. All 13 clean cases passed. The shared seat fixture now uses an isolated scratch cwd after the first filtered run lost the working directory.
+    AC4 [evidence: behavioral-test] All 15 CLI golden tests passed with unchanged fixtures. The filtered library command exited 101 with 953 passes and six failures. Each reproduced in three runs from one base build. The mandate expiry test failed once on base. The CLI case, three service cases and watcher lock case failed all three times. The PR text lists each test.
+    AC5 [evidence: manual-inspection] Slice 5 totals 825 changed lines against the trial limit of 400. The final trial result remains open.
+    Probes covered blank inputs, exact and shortened IDs, duplicate prefixes, hidden versus missing errors, multiple recipients, canonical and local rows, registry failures, linked event files and an unread FIFO. Recipient checks and session evidence still precede delivery. The event failure path leaves delivery intact. No tests were disabled. The existing canonical read fallback and best-effort event delivery remain limits. The filtered library failures remain visible for host review.
+  created_at: 2026-12-31T17:34:11.809316992Z
+  modified_at: 2026-12-31T17:34:11.809316992Z
+  session_id: 01a2ccabb53c
+  harness_version: codex-cli 0.167.0
 history:
 - id: 01a2c323-e97c-78f0-a555-7ea4b6265709
   author: joe
