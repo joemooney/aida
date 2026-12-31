@@ -24,7 +24,7 @@ priority: Low
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T14:20:24.589075959Z
-modified_at: 2026-12-31T07:11:33.635222619Z
+modified_at: 2026-12-31T07:11:38.438045698Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:235c5360
@@ -313,6 +313,18 @@ comments:
   content: 'Returned from NeedsAttention to Approved via `aida edit --status`. It was shelved on: reviewer/verdict:request-changes: BUG-3135 round 3. Reviewed the full landed diff on main 78bb296a7121388133af5ec5c8034516a04cc06e, tree fea12ba0d883cc0292fd9dac2dbb323ac9ccc9cf, merge base ca3524d6f467b8d19d1c741cf6d06a173de78e95. The head is three commits behind. The intervening work.rs changes concern draft collection after launch. The findings apply on the original head too. CI pending at review time. Fast gates passed and compilation was pending. Source review and existing evidence only.. No triage reason was given.'
   created_at: 2026-12-31T07:11:33.635213513Z
   modified_at: 2026-12-31T07:11:33.635213513Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2caf0-a7e3-75c1-8e02-079aa174a4b2
+  author: joe
+  content: |-
+    ADVISOR RULING 2026-12-31 on review 3 of PR 6798 (ad098992, BUG-3135). Round 4 of 4, the last one, one commit on the same branch, codex. One finding is left, and it is true: my own sign-off asked that a SHELVED review story is named with its status, no second one is made, and the watch does not try again.
+    DO, queue_cmd/work.rs, the check in front of the maker (`is_terminal_status(&r.status) || r.archived || r.deferred`): a story in NeedsAttention counts too. A person who forces the pickup never comes here, because the story is then taken further up; say so in one sentence of the PR text after looking.
+    TEST: `bug_3135_closed` runs its case for Completed AND for NeedsAttention (story named, status named, no command to repeat, nothing filed, the queue unchanged). The watch case that shows "held, no further try" gets NeedsAttention beside Completed.
+    MUST FAIL: the new condition left out: both NeedsAttention cases red.
+    The title stays "(BUG-3135)". NOTHING ELSE: about 2 program and 15 test lines, no clean-up, no merge of main unless there is a conflict. Gates: the source guards, the BUG-3135 tests, `make check-ci-fast`.
+  created_at: 2026-12-31T07:11:38.438045698Z
+  modified_at: 2026-12-31T07:11:38.438045698Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
