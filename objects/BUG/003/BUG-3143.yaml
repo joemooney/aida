@@ -35,7 +35,7 @@ priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-30T17:45:16.139167Z
-modified_at: 2026-12-31T16:21:28.263764389Z
+modified_at: 2026-12-31T16:21:30.715431700Z
 req_type: Bug
 tags:
 - deferred-comment:finding-hash:09aec7b9
@@ -524,6 +524,13 @@ comments:
   content: 'ADVISOR 2026-12-31: brief of part 2 signed again with the two review points, sha 00058a8c988f (17a1427a3d2b is void).'
   created_at: 2026-12-31T15:39:40.601463969Z
   modified_at: 2026-12-31T15:39:40.601463969Z
+  session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
+  harness_version: 2.1.358 (Claude Code)
+- id: 01a2cce8-14a8-7e11-9dfe-0032eea559b8
+  author: joe
+  content: 'ADVISOR 2026-12-31: part 1 is on main (PR 6830). Part 2 may start (brief 0c8c75d4b6c8 = 00058a8c988f plus the line NEW FILES).'
+  created_at: 2026-12-31T16:21:30.715431700Z
+  modified_at: 2026-12-31T16:21:30.715431700Z
   session_id: 01a2c2b9-49ad-72a0-99b8-b1d98ce185c3
   harness_version: 2.1.358 (Claude Code)
 history:
