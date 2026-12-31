@@ -12,12 +12,12 @@ description: |
   An optional setting per job, for example `repeat_after = ["1h", "2h", "4h", "8h", "1d"]`: after `done`, the job is due again only when the next pause has passed. The last value repeats. When the watched job succeeds once, the pauses start again from the first value.
 
   ## Acceptance criteria
-  - [ ] Without `repeat_after` a job behaves as today.
-  - [ ] With it, a failure inside the current pause after `done` does not make the job due and wakes no seat; the first failure after the pause does.
-  - [ ] Each `done` for the same lasting state moves on to the next pause; the last value repeats.
-  - [ ] One success of the watched job resets the pauses; the next failure is due at once.
-  - [ ] `aida schedule due` or `aida schedule list` shows that a job is paused and until when, so that a pause is never mistaken for "all is well".
-  - [ ] An invalid value is refused by name when the config is read, and the job then behaves as without the setting.
+  - [x] Without `repeat_after` a job behaves as today.
+  - [x] With it, a failure inside the current pause after `done` does not make the job due and wakes no seat; the first failure after the pause does.
+  - [x] Each `done` for the same lasting state moves on to the next pause; the last value repeats.
+  - [x] One success of the watched job resets the pauses; the next failure is due at once.
+  - [x] `aida schedule due` or `aida schedule list` shows that a job is paused and until when, so that a pause is never mistaken for "all is well".
+  - [x] An invalid value is refused by name when the config is read, and the job then behaves as without the setting.
 
   ## Limits
   - A failure with a different cause inside the pause is held back too; the listing shows its newest evidence. If that turns out to be too coarse, it is a change of its own.
@@ -805,6 +805,61 @@ history:
   timestamp: 2026-12-31T18:16:51.074815747Z
   session_id: 01a2ccf2e18f
   changes: []
+- id: 01a2cd52-359b-7b21-9dd3-5562ec63c7d1
+  author: joe
+  timestamp: 2026-12-31T18:17:26.683695504Z
+  session_id: 01a2ccec-ae85-70d2-a914-49b512a6785f
+  harness_version: 2.1.358 (Claude Code)
+  changes:
+  - field_name: description
+    old_value: |
+      ORIGIN (agent, 2026-12-28 00:38): request of the aida-extensions advisor (ho-c4b9d1ee), tried there with the installed aida 14cd921b in a throwaway project.
+
+      ## Problem
+      A schedule job with `on = ["CronJobFailed:<job>"]` is due again at the very next failure of that job after `aida schedule done`. A state that lasts (a landing drought, a kept session) is checked every few minutes or every hour, so the seat is woken again after each `done` for something it already knows. The same happens in this repository with `session-hygiene-route` and `hub-drift-guard-route`.
+
+      ## Wish
+      An optional setting per job, for example `repeat_after = ["1h", "2h", "4h", "8h", "1d"]`: after `done`, the job is due again only when the next pause has passed. The last value repeats. When the watched job succeeds once, the pauses start again from the first value.
+
+      ## Acceptance criteria
+      - [ ] Without `repeat_after` a job behaves as today.
+      - [ ] With it, a failure inside the current pause after `done` does not make the job due and wakes no seat; the first failure after the pause does.
+      - [ ] Each `done` for the same lasting state moves on to the next pause; the last value repeats.
+      - [ ] One success of the watched job resets the pauses; the next failure is due at once.
+      - [ ] `aida schedule due` or `aida schedule list` shows that a job is paused and until when, so that a pause is never mistaken for "all is well".
+      - [ ] An invalid value is refused by name when the config is read, and the job then behaves as without the setting.
+
+      ## Limits
+      - A failure with a different cause inside the pause is held back too; the listing shows its newest evidence. If that turns out to be too coarse, it is a change of its own.
+
+      DECISION (agent, 2026-12-30 21:50): the setting is for a seat job whose `on` names exactly one failing job; a wrong value leaves the job as without the setting and is named in its status.
+      Why: only then it is clear whose success ends the pause, and no job is lost through a typing mistake.
+      DECISION (agent, 2026-12-30 21:50): the pause holds back only the watched failure, not `every`, `when` or a mark a guard sets itself.
+      Why: a guard's own alarm must never wait because of an older, known failure.
+    new_value: |
+      ORIGIN (agent, 2026-12-28 00:38): request of the aida-extensions advisor (ho-c4b9d1ee), tried there with the installed aida 14cd921b in a throwaway project.
+
+      ## Problem
+      A schedule job with `on = ["CronJobFailed:<job>"]` is due again at the very next failure of that job after `aida schedule done`. A state that lasts (a landing drought, a kept session) is checked every few minutes or every hour, so the seat is woken again after each `done` for something it already knows. The same happens in this repository with `session-hygiene-route` and `hub-drift-guard-route`.
+
+      ## Wish
+      An optional setting per job, for example `repeat_after = ["1h", "2h", "4h", "8h", "1d"]`: after `done`, the job is due again only when the next pause has passed. The last value repeats. When the watched job succeeds once, the pauses start again from the first value.
+
+      ## Acceptance criteria
+      - [x] Without `repeat_after` a job behaves as today.
+      - [x] With it, a failure inside the current pause after `done` does not make the job due and wakes no seat; the first failure after the pause does.
+      - [x] Each `done` for the same lasting state moves on to the next pause; the last value repeats.
+      - [x] One success of the watched job resets the pauses; the next failure is due at once.
+      - [x] `aida schedule due` or `aida schedule list` shows that a job is paused and until when, so that a pause is never mistaken for "all is well".
+      - [x] An invalid value is refused by name when the config is read, and the job then behaves as without the setting.
+
+      ## Limits
+      - A failure with a different cause inside the pause is held back too; the listing shows its newest evidence. If that turns out to be too coarse, it is a change of its own.
+
+      DECISION (agent, 2026-12-30 21:50): the setting is for a seat job whose `on` names exactly one failing job; a wrong value leaves the job as without the setting and is named in its status.
+      Why: only then it is clear whose success ends the pause, and no job is lost through a typing mistake.
+      DECISION (agent, 2026-12-30 21:50): the pause holds back only the watched failure, not `every`, `when` or a mark a guard sets itself.
+      Why: a guard's own alarm must never wait because of an older, known failure.
 filed_at:
   code_sha: 0e7c1bd7706995a93e606a72cec08e3af684d7c1
   branch: main
