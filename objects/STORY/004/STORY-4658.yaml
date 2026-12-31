@@ -41,12 +41,12 @@ description: |
   ## Not part of it
 
   No new command, no writing of the file by aida, no stop of running lanes.
-status: InProgress
+status: Done
 priority: Medium
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-29T23:49:48.205682869Z
-modified_at: 2026-12-31T00:02:27.883610704Z
+modified_at: 2026-12-31T00:49:57.681131311Z
 req_type: Story
 tags:
 - deferred-comment:finding-hash:18382c08
@@ -611,6 +611,12 @@ comments:
   modified_at: 2026-12-31T00:02:27.883610704Z
   session_id: 01a2c8e1996d
   harness_version: codex-cli 0.180.0
+- id: 01a2c993-35b1-7113-9275-3efc8f15caf4
+  author: aida-publication-done
+  content: Implementer push bcc405c24e60 declared this spec complete for its scope; Done until it lands.
+  created_at: 2026-12-31T00:49:57.681128580Z
+  modified_at: 2026-12-31T00:49:57.681128580Z
+  session_id: 01a2c8e1996d
 history:
 - id: 01a2c43c-6ca7-72e0-91c3-1bd987892a1a
   author: joe
@@ -852,6 +858,14 @@ history:
   - field_name: status
     old_value: Approved
     new_value: InProgress
+- id: 01a2c993-35b1-7113-9275-3eeb0b8c6d3c
+  author: aida-publication-done
+  timestamp: 2026-12-31T00:49:57.681125938Z
+  session_id: 01a2c8e1996d
+  changes:
+  - field_name: status
+    old_value: InProgress
+    new_value: Done
 filed_at:
   code_sha: 8f229cc2473f9291bf82f041bb8d3e54594ea2f1
   branch: main
