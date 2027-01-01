@@ -5,10 +5,10 @@ last_by:
   session: 01a2ccec-ae85-70d2-a914-49b512a6785f
   vendor: claude
 result: done
-note: '[STUCK-MERGE] #6838 is approved at bd3dee16 and has not landed for 43 min (approved at bd3dee162438) -> land #6838 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6842 is approved at ca0adc4d and has not landed for 47 min (approved at ca0adc4d31d4) -> land #6842 (the reconciler shows BLOCKED: wait)'
+note: '[STUCK-MERGE] #6838 is approved at bd3dee16 and has not landed for 1523 min (approved at bd3dee162438) -> land #6838 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6842 is approved at ca0adc4d and has not landed for 1527 min (approved at ca0adc4d31d4) -> land #6842 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6843 is approved at 8dfdfecb and has not landed for 44 min (approved at 8dfdfecbb20b) -> land #6843 (the reconciler shows READY: add to next train)'
 due_since: 2026-12-31T21:24:20.828809306Z
 due_reason: on CronJobFired:throughput-guard-route-advisor
 due_failure:
-  trip_id: throughput-guard-route-advisor@2026-12-31T21:24:20Z
+  trip_id: throughput-guard-route-advisor@2027-01-01T22:04:18Z
   job: throughput-guard
-  error: '[STUCK-MERGE] #6838 is approved at bd3dee16 and has not landed for 43 min (approved at bd3dee162438) -> land #6838 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6842 is approved at ca0adc4d and has not landed for 47 min (approved at ca0adc4d31d4) -> land #6842 (the reconciler shows BLOCKED: wait)'
+  error: '[STUCK-MERGE] #6838 is approved at bd3dee16 and has not landed for 1523 min (approved at bd3dee162438) -> land #6838 (the reconciler shows STALE-CI-BASE: update branch from base); [STUCK-MERGE] #6842 is approved at ca0adc4d and has not landed for 1527 min (approved at ca0adc4d31d4) -> land #6842 (the reconciler shows READY: add to next train); [STUCK-MERGE] #6843 is approved at 8dfdfecb and has not landed for 44 min (approved at 8dfdfecbb20b) -> land #6843 (the reconciler shows READY: add to next train)'
