@@ -5,10 +5,10 @@ last_by:
   session: 01a2ccec-ae85-70d2-a914-49b512a6785f
   vendor: claude
 result: done
-note: 'advisor: unread [request] from schedule, 7h05m old: Scheduled check failed: landing-health-guard'
+note: 'advisor: unread [request] from review-watch, 9h44m old: PR-6842: ready to ship; advisor: unread [request] from schedule, 9h32m old: Scheduled check failed: landing-drought; advisor: unread [request] from schedule, 9h32m old: Scheduled check failed: session-hygiene; claude-advisor-169: unread [request] from aida-desk, 9h22m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …; advisor: unread [request] from schedule, 9h20m old: Scheduled check failed: stalled-reviews'
 due_since: 2026-12-31T23:02:20.551354805Z
 due_reason: on CronJobFired:mail-backlog-guard-route-advisor
 due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2027-01-01T05:56:20Z
+  trip_id: mail-backlog-guard-route-advisor@2027-01-01T06:32:59Z
   job: mail-backlog
-  error: 'advisor: unread [request] from schedule, 7h05m old: Scheduled check failed: landing-health-guard'
+  error: 'advisor: unread [request] from review-watch, 9h44m old: PR-6842: ready to ship; advisor: unread [request] from schedule, 9h32m old: Scheduled check failed: landing-drought; advisor: unread [request] from schedule, 9h32m old: Scheduled check failed: session-hygiene; claude-advisor-169: unread [request] from aida-desk, 9h22m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …; advisor: unread [request] from schedule, 9h20m old: Scheduled check failed: stalled-reviews'
