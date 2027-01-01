@@ -30,18 +30,22 @@ priority: High
 owner: joe.mooney@gmail.com
 feature: Uncategorized
 created_at: 2026-12-26T21:50:35.998226118Z
-modified_at: 2026-12-31T23:35:07.105699281Z
+modified_at: 2027-01-01T21:19:58.554155045Z
 req_type: Bug
 tags:
+- deferred-comment:finding-hash:179ebdf2
 - deferred-comment:finding-hash:27ef3f0b
 - deferred-comment:finding-hash:3367c5c3
 - deferred-comment:finding-hash:37b5352c
 - deferred-comment:finding-hash:4debe74f
+- deferred-comment:finding-hash:56039022
 - deferred-comment:finding-hash:5e6dfe50
 - deferred-comment:finding-hash:6fa2d232
+- deferred-comment:finding-hash:8062500a
 - deferred-comment:finding-hash:bb76c9b8
 - deferred-comment:finding-hash:c1ddef89
 - deferred-comment:finding-hash:ea1bd41d
+- deferred-comment:finding-hash:eddeb056
 relationships:
 - rel_type:
     custom: implemented-by
@@ -393,6 +397,54 @@ comments:
   created_at: 2026-12-31T23:35:07.105686064Z
   modified_at: 2026-12-31T23:35:07.105686064Z
   session_id: 01a2cdd8107f
+- id: 01a2d31f-ac8c-7062-9845-8083a81a13ce
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:8062500a
+
+    from-review:BUG-3032
+    Reviewed sha: 8dfdfecbb20b53ae48dcdfef48242bdfa5679154
+
+    BUG-3032 AC7 and ac9ad6ee. With the two known advisor IDs and exhausted retained listing from journey.rs:1072, the inbox reports two. status_awaiting.rs:717 carries only view.is_partial() into the report. awaiting_you.rs:2984 and :3607 give the full and compact warnings without that known count. Carry the distinct unchecked count through the human report and notice, distinguishing unknown inventory from known IDs.
+  created_at: 2027-01-01T21:19:58.092291973Z
+  modified_at: 2027-01-01T21:19:58.092291973Z
+  session_id: 01a2d31a56c7
+- id: 01a2d31f-ad26-7393-8b93-bc1a9176068d
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:eddeb056
+
+    from-review:BUG-3032
+    Reviewed sha: 8dfdfecbb20b53ae48dcdfef48242bdfa5679154
+
+    BUG-3032 ac9ad6ee. In the exhausted fixture add one broadcast from sender and no direct role mail. mailbox_logical.rs:2836 includes it because a broadcast matches the advisor key. The new :2906 list and mailbox_view.rs:348 report one mail to your role even though awaiting_you.rs:1165 excludes broadcasts from direct role mail. Distinguish broadcast from direct role mail in the warning and test the mixed case.
+  created_at: 2027-01-01T21:19:58.246009490Z
+  modified_at: 2027-01-01T21:19:58.246009490Z
+  session_id: 01a2d31a56c7
+- id: 01a2d31f-adc0-7d11-b7ae-3421e441d5a7
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:56039022
+
+    from-review:BUG-3032
+    Reviewed sha: 8dfdfecbb20b53ae48dcdfef48242bdfa5679154
+
+    BUG-3032 acc4f8f5. The supplied untraced criterion has no lookup-scaling assertion in this diff. The three-copy test duplicates a message across live sources, not retained generations. Add a probe-count check across varying retained generation and mail counts for complete listings.
+  created_at: 2027-01-01T21:19:58.400336914Z
+  modified_at: 2027-01-01T21:19:58.400336914Z
+  session_id: 01a2d31a56c7
+- id: 01a2d31f-ae5a-76d1-bb85-c23fef4cc528
+  author: joe
+  content: |-
+    ## Deferred review finding — finding-hash:179ebdf2
+
+    from-review:BUG-3032
+    Reviewed sha: 8dfdfecbb20b53ae48dcdfef48242bdfa5679154
+
+    BUG-3032 aca98853. The new journey tests 0, 2 and 1000 only with exhausted inventory and expects bounded ID output. Add a complete-inventory control checking every expected unread ID at all three sizes, including the absence of the other holder's mail.
+  created_at: 2027-01-01T21:19:58.554151579Z
+  modified_at: 2027-01-01T21:19:58.554151579Z
+  session_id: 01a2d31a56c7
 history:
 - id: 01a2b4a3-188b-70f2-88a7-d03506edc813
   author: joe
