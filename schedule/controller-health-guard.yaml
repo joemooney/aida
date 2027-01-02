@@ -1,13 +1,10 @@
 job: controller-health-guard
-last_run: 2027-01-02T05:15:01.035749179Z
+last_run: 2027-01-02T05:41:01.023543799Z
 last_by:
   seat: substrate
   vendor: tick
 result: failed:1
 failure_trips:
-- trip_id: controller-health-guard@2026-12-24T05:00:44.613167801Z
-  at: 2026-12-24T05:00:44.613167801Z
-  status: 1
 - trip_id: controller-health-guard@2026-12-24T05:26:44.616443983Z
   at: 2026-12-24T05:26:44.616443983Z
   status: 1
@@ -64,4 +61,7 @@ failure_trips:
   status: 1
 - trip_id: controller-health-guard@2027-01-02T05:15:01.035749179Z
   at: 2027-01-02T05:15:01.035749179Z
+  status: 1
+- trip_id: controller-health-guard@2027-01-02T05:41:01.023543799Z
+  at: 2027-01-02T05:41:01.023543799Z
   status: 1
