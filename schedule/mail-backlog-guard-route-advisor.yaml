@@ -5,10 +5,10 @@ last_by:
   session: 01a2ccec-ae85-70d2-a914-49b512a6785f
   vendor: claude
 result: done
-note: 'advisor: unread [request] from schedule, 8h13m old: Scheduled check failed: controller-health-guard'
+note: 'advisor: unread [request] from review-watch, 35h38m old: PR-6842: ready to ship; advisor: unread [request] from schedule, 35h26m old: Scheduled check failed: landing-drought; advisor: unread [request] from schedule, 35h26m old: Scheduled check failed: session-hygiene; claude-advisor-169: unread [request] from aida-desk, 35h15m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …; advisor: unread [request] from schedule, 35h13m old: Scheduled check failed: stalled-reviews; advisor: unread [request] from schedule, 33h35m old: Scheduled check failed: landing-health-guard; advisor: unread [request] from aida-relay, 11h09m old: Relay seat grant renewal due; advisor: unread [request] from aida-relay, 11h08m old: Relay seat grant renewal due; advisor: unread [request] from aida-relay, 11h08m old: Relay seat grant renewal due; advisor: unread [request] from review-watch, 11h05m old: PR-6843: ready to ship after its branch is updated'
 due_since: 2026-12-31T23:02:20.551354805Z
 due_reason: on CronJobFired:mail-backlog-guard-route-advisor
 due_failure:
-  trip_id: mail-backlog-guard-route-advisor@2027-01-02T07:47:12Z
+  trip_id: mail-backlog-guard-route-advisor@2027-01-02T08:26:15Z
   job: mail-backlog
-  error: 'advisor: unread [request] from schedule, 8h13m old: Scheduled check failed: controller-health-guard'
+  error: 'advisor: unread [request] from review-watch, 35h38m old: PR-6842: ready to ship; advisor: unread [request] from schedule, 35h26m old: Scheduled check failed: landing-drought; advisor: unread [request] from schedule, 35h26m old: Scheduled check failed: session-hygiene; claude-advisor-169: unread [request] from aida-desk, 35h15m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …; advisor: unread [request] from schedule, 35h13m old: Scheduled check failed: stalled-reviews; advisor: unread [request] from schedule, 33h35m old: Scheduled check failed: landing-health-guard; advisor: unread [request] from aida-relay, 11h09m old: Relay seat grant renewal due; advisor: unread [request] from aida-relay, 11h08m old: Relay seat grant renewal due; advisor: unread [request] from aida-relay, 11h08m old: Relay seat grant renewal due; advisor: unread [request] from review-watch, 11h05m old: PR-6843: ready to ship after its branch is updated'
