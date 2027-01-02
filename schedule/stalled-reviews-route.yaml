@@ -9,6 +9,6 @@ note: only 6835, approved; full CI starts in its landing chain
 due_since: 2026-12-31T21:00:39.522172667Z
 due_reason: on CronJobFailed:stalled-reviews
 due_failure:
-  trip_id: stalled-reviews@2027-01-02T11:07:00.999133565Z
+  trip_id: stalled-reviews@2027-01-02T11:32:01.037376275Z
   job: stalled-reviews
   error: 'exit 1: '
