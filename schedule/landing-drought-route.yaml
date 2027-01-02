@@ -9,6 +9,6 @@ note: 6837 landed 13:34, 6835 in full CI
 due_since: 2026-12-31T20:49:46.648959129Z
 due_reason: on CronJobFailed:landing-drought
 due_failure:
-  trip_id: landing-drought@2027-01-02T16:25:00.997612128Z
+  trip_id: landing-drought@2027-01-02T16:37:01.027632331Z
   job: landing-drought
   error: 'exit 1: '
