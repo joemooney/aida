@@ -9,6 +9,6 @@ note: open PR list failed during the query limit until 03:43, no CI cause
 due_since: 2026-12-31T22:47:50.185110849Z
 due_reason: on CronJobFailed:landing-health-guard
 due_failure:
-  trip_id: landing-health-guard@2027-01-02T20:26:01.006104372Z
+  trip_id: landing-health-guard@2027-01-02T20:51:00.996066493Z
   job: landing-health-guard
-  error: 'exit 1: landing-health: main tip age 2845 minutes; 10 open PRs; #6843: awaiting review; #6842: awaiting review; #6841: merge hold; #6840: merge hold; #6839: merge hold; #6838: awaiting review; #6806: merge hold; #6783: merge hold; #6764: merge hold; #6759: merge hold'
+  error: 'exit 1: landing-health: main tip age 2870 minutes; 10 open PRs; #6843: awaiting review; #6842: awaiting review; #6841: merge hold; #6840: merge hold; #6839: merge hold; #6838: awaiting review; #6806: merge hold; #6783: merge hold; #6764: merge hold; #6759: merge hold'
