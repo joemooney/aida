@@ -9,6 +9,6 @@ note: '04:38: all three seats at work, dell1 six lanes, dell2 free places being 
 due_since: 2027-01-01T23:32:01.039109868Z
 due_reason: on CronJobFailed:controller-health-guard
 due_failure:
-  trip_id: controller-health-guard@2027-01-02T20:51:00.996066493Z
+  trip_id: controller-health-guard@2027-01-02T21:17:01.029403378Z
   job: controller-health-guard
   error: 'exit 1: '
