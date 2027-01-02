@@ -1,8 +1,8 @@
 job: mail-backlog-guard-route-operator
-note: 'agy-agent-01: unread [request] from aida-desk, 37h06m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …'
+note: 'agy-agent-01: unread [request] from aida-desk, 38h23m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …'
 due_since: 2026-11-01T08:10:03.941191562Z
 due_reason: on CronJobFired:mail-backlog-guard-route-operator
 due_failure:
-  trip_id: mail-backlog-guard-route-operator@2027-01-02T10:17:11Z
+  trip_id: mail-backlog-guard-route-operator@2027-01-02T11:34:23Z
   job: mail-backlog
-  error: 'agy-agent-01: unread [request] from aida-desk, 37h06m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …'
+  error: 'agy-agent-01: unread [request] from aida-desk, 38h23m old: WRITTEN: PAUSE: finish what you have started, up to its merge or until it waits …'
